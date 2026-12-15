@@ -1,0 +1,17 @@
+[10:34:27Z] === STARTING DATA PLANE VERIFICATION (CP1, CP2, CP3) ===
+[10:34:27Z] --- CP1: Core Data Services ---
+[10:34:28Z] CP1 PASS: wal_level=logical, pgvector=OK, 5 DBs=OK, agent_app least-privilege=OK, Qdrant auth=401->200
+[10:34:28Z] --- CP2: Deterministic Data & Debezium CDC ---
+[10:34:29Z] CP2.1 PASS: Deterministic generator sha256=91172a5b471ef6d2... counts={'accounts': 200, 'orders': 2000, 'credit_requests': 300, 'documents': 45}
+[10:34:31Z] CP2.2 PASS: Debezium vin-day28-pg RUNNING and 3 vin.* topics present
+[10:34:31Z] --- CP3: Lakehouse + Airflow + Contract + Lineage + Qdrant ---
+[10:34:31Z] CP3.0 PASS: Initial Gold published version=0, rows=200
+[10:34:37Z] CP3.0b PASS: documents_qdrant_pipeline state=success tasks={'docs_silver': {'state': 'skipped', 'try_number': 0}, 'docs_bronze': {'state': 'success', 'try_number': 1}, 'docs_contract': {'state': 'skipped', 'try_number': 0}, 'docs_embed': {'state': 'skipped', 'try_number': 0}}
+[10:34:37Z] CP3.0c PASS: All 4 mandatory Prometheus metrics exposed at /metrics
+[10:34:55Z] CP3.1 PASS: Live CDC update on C-1001 (3700000000 -> 3690000000) bumped gold_version 0 -> 1
+[10:35:31Z] CP3.2 PASS: Contract fail on C-1003 (999M > 400M) -> 422 no-retry (try=1), silver_to_gold=upstream_failed, Gold held at v2, quarantine=1, recovered to v3
+[10:35:59Z] CP3.3 PASS: Delete propagation verified (C-9999 appeared -> deleted -> 404 in Gold & 0 in serving)
+[10:36:01Z] CP3.4 PASS: Replay idempotent (bronze rows stayed at 2506, gold_version stayed at 5)
+[10:36:02Z] CP3.5 PASS: OpenLineage verified (50 recent events, types=['COMPLETE', 'FAIL', 'START'])
+[10:36:04Z] CP3.6 PASS: Qdrant semantic search top-3=['DOC-CREDIT-03', 'DOC-CREDIT-01', 'DOC-CREDIT-07'], RBAC filter blocked DOC-CREDIT-04 for viewer & allowed for analyst
+[10:36:04Z] === ALL DATA PLANE VERIFICATIONS PASSED (CP1 + CP2 + CP3) ===
