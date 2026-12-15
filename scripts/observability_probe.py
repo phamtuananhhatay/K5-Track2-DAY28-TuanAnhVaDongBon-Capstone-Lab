@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import json
 import math
 from pathlib import Path
+import signal
 import shutil
 import subprocess
 import time
@@ -125,3 +126,70 @@ def smoke(root, env):
     except (OSError, KeyError) as error:
         raise ValueError('Langfuse smoke failed: ' + type(error).__name__ + '. Check health, project keys and worker.') from None
     raise ValueError('Smoke events were accepted but the trace/span was not queryable within 45 seconds.')
+
+
+def alert_test(root, env):
+    """Test ScrapeDown using Prometheus's own scrape, leaving application services alone."""
+    path = root / 'observability/prometheus/prometheus.yml'
+    original = path.read_bytes()
+    healthy = b'targets: [localhost:9090]'
+    if original.count(healthy) != 1:
+        raise ValueError('Expected exactly one Prometheus self-scrape target; configuration left unchanged.')
+    backup = root / '.work/observability/prometheus-before-alert-test.yml'
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    backup.write_bytes(original)
+    container = env.get('COMPOSE_PROJECT_NAME', 'vin-day28') + '-prometheus-1'
+    base = 'http://localhost:28106'
+
+    def reload():
+        subprocess.run(['docker', 'kill', '--signal', 'SIGHUP', container],
+                       check=True, capture_output=True, text=True)
+
+    def sample_up():
+        rows = request(base + '/api/v1/query?' + urlencode({'query': 'up{job="prometheus"}'}))['data']['result']
+        return float(rows[0]['value'][1]) if rows else None
+
+    def firing():
+        return any(alert.get('state') == 'firing' and alert.get('labels', {}).get('alertname') == 'ScrapeDown'
+                   and alert.get('labels', {}).get('job') == 'prometheus'
+                   for alert in request(base + '/api/v1/alerts')['data']['alerts'])
+
+    def wait_for(condition, timeout):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if condition():
+                return
+            time.sleep(2)
+        raise ValueError('Timed out waiting for the expected live alert state.')
+
+    # A terminal interrupt must restore the tracked config before exiting.
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt('Alert test interrupted; restoring configuration.')
+
+    handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+    for sig in handlers:
+        signal.signal(sig, interrupted)
+    report = {'checked_at': now(), 'scope': 'Prometheus self-scrape only; not pipeline end-to-end',
+              'scrape_down_fired': False, 'self_scrape_recovered': False, 'alert_cleared': False}
+    try:
+        if sample_up() != 1:
+            raise ValueError('Prometheus self-scrape must be UP before testing.')
+        path.write_bytes(original.replace(healthy, b'targets: [localhost:1]'))
+        reload()
+        print('Testing only the self-scrape endpoint; waiting for ScrapeDown to fire (about 1 minute)...', flush=True)
+        wait_for(lambda: sample_up() == 0 and firing(), 120)
+        report['scrape_down_fired'] = True
+    finally:
+        try:
+            path.write_bytes(original)
+            reload()
+        finally:
+            for sig, handler in handlers.items():
+                signal.signal(sig, handler)
+    print('Configuration restored; checking target and alert recovery...', flush=True)
+    wait_for(lambda: sample_up() == 1 and not firing(), 60)
+    report['self_scrape_recovered'] = True
+    report['alert_cleared'] = True
+    save(root, 'cp6-scrape-recovery.json', report)
+    print('ScrapeDown fired and cleared using the real Prometheus. Application services were not stopped.')
+    return report

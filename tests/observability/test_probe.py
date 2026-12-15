@@ -13,6 +13,30 @@ spec.loader.exec_module(probe)
 
 
 class ProbeTests(unittest.TestCase):
+    def test_alert_timeout_restores_config_without_passing_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / 'observability/prometheus/prometheus.yml'
+            path.parent.mkdir(parents=True)
+            original = b'targets: [localhost:9090]\n'
+            path.write_bytes(original)
+            samples = iter([1, 0])
+
+            def request(url, env=None, body=None):
+                if '/query?' in url:
+                    return {'data': {'result': [{'value': [0, str(next(samples))]}]}}
+                return {'data': {'alerts': []}}
+
+            with patch.object(probe, 'request', side_effect=request), \
+                    patch.object(probe.subprocess, 'run') as reload, \
+                    patch.object(probe.time, 'monotonic', side_effect=[0, 1, 1000]), \
+                    patch.object(probe.time, 'sleep'), patch('builtins.print'):
+                with self.assertRaises(ValueError):
+                    probe.alert_test(root, {})
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(reload.call_count, 2)
+            self.assertFalse((root / 'evidence/cp6-scrape-recovery.json').exists())
+
     def test_ingestion_acceptance_alone_is_not_success(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

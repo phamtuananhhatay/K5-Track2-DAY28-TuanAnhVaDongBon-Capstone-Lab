@@ -5,7 +5,7 @@ GATEWAY = $(PYTHON) infra/litellm/gateway.py
 .PHONY: obs-init obs-up obs-up-full obs-status obs-stop obs-validate obs-credentials \
         up gateway-up gateway-init gateway-test gateway-verify gateway-lab \
         gateway-lab-stop gateway-stop gateway-status obs-prepare obs-up-local obs-verify obs-smoke \
-        gateway-verify-local gateway-agent-check
+        gateway-verify-local gateway-agent-check obs-alert-test
 
 obs-init:
 	$(PYTHON) scripts/observability.py init
@@ -27,6 +27,9 @@ obs-verify:
 
 obs-smoke:
 	$(PYTHON) scripts/observability.py smoke
+
+obs-alert-test:
+	$(PYTHON) scripts/observability.py alert-test
 
 obs-status:
 	$(PYTHON) scripts/observability.py status
