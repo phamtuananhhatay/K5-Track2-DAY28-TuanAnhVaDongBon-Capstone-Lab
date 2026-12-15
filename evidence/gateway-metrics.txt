@@ -1,0 +1,11 @@
+2026-12-15T09:35:40.868908+00:00
+Grafana dashboard: day28-observability 20 panels
+Grafana version 13.2.4
+Prometheus version 3.16.0
+litellm UP
+agent-api UP
+mcp-data UP
+mcp-actions UP
+mcp-knowledge UP
+qdrant UP
+vin-day28-litellm-1 941.9MiB / 2GiB

@@ -94,9 +94,12 @@ def credentials(ttl=86400):
     token = env.get('OBS_METRICS_JWT', '')
     if not token and env.get('JWT_SECRET'):
         token = jwt_token(env['JWT_SECRET'], ttl)
+    gateway_token = ROOT / '.work/gateway/prometheus.token'
     tokens = {
         'metrics-jwt': token,
-        'litellm-token': env.get('LITELLM_METRICS_KEY') or env.get('LITELLM_MASTER_KEY', ''),
+        'litellm-token': env.get('LITELLM_METRICS_KEY') or (
+            gateway_token.read_text(encoding='utf-8').strip() if gateway_token.is_file() else ''
+        ),
         'pipeline-token': env.get('PIPELINE_TOKEN', ''),
         'a2a-token': env.get('A2A_TOKEN', ''),
         'sandbox-token': env.get('SANDBOX_TOKEN', ''),

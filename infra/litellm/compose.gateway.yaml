@@ -1,38 +1,19 @@
-name: vin-day28
-
 services:
-  postgres:
-    image: pgvector/pgvector:pg16
-    command: ["postgres", "-c", "wal_level=logical"]
-    mem_limit: 1g
-    environment:
-      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?run gateway.py init}
-      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD:?run gateway.py init}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-      - ./infra/litellm/init.sql:/docker-entrypoint-initdb.d/20-litellm.sql:ro
-    networks: [core-net]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d litellm"]
-      interval: 3s
-      timeout: 3s
-      retries: 30
-
   litellm:
     image: ghcr.io/berriai/litellm:v1.111.0
-    command: ["--config", "/gateway/config.yaml", "--port", "4000", "--num_workers", "1"]
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--num_workers", "1"]
     mem_limit: 2g
     labels:
       day28.gateway-config: ${GATEWAY_CONFIG_VERSION:-manual}
-    depends_on:
+    depends_on: !override
       postgres:
         condition: service_healthy
-    ports: ["127.0.0.1:28108:4000"]
-    networks: [core-net, agents-net, models, obs-net]
-    env_file:
+    ports: !override ["127.0.0.1:28108:4000"]
+    networks: !override [core-net, agents-net, models, obs-net]
+    env_file: !override
       - path: ${GATEWAY_PROVIDER_FILE:-.llm.env}
         format: raw
-    environment:
+    environment: !override
       DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@postgres:5432/litellm
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run gateway.py init}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run gateway.py init}
@@ -40,8 +21,8 @@ services:
       LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
-    volumes:
-      - ${GATEWAY_CONFIG:-./.work/gateway/config.yaml}:/gateway/config.yaml:ro
+    volumes: !override
+      - ${GATEWAY_CONFIG:-./.work/gateway/config.yaml}:/app/config.yaml:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness', timeout=4)"]
       start_period: 45s
@@ -55,6 +36,3 @@ networks:
   models:
     internal: true
   obs-net:
-
-volumes:
-  postgres-data:

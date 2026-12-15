@@ -46,6 +46,17 @@ class GatewayTests(unittest.TestCase):
         self.assertIn("os.environ/LLM_MODEL", gateway.render_config({}))
         self.assertIn("http://fixtures:8000/v1", gateway.render_config({}, lab=True))
 
+    def test_mcp_aliases_match_agent_headers(self):
+        self.assertEqual(set(gateway.SERVERS), {"data", "knowledge", "actions"})
+        config = gateway.render_config({})
+        for alias in gateway.SERVERS:
+            self.assertIn(f"  {alias}:\n    url: http://mcp-{alias}:8000/mcp", config)
+
+    def test_agent_compose_uses_service_key(self):
+        compose = (gateway.ROOT / "docker-compose.agent.yml").read_text(encoding="utf8")
+        self.assertIn("./.work/gateway/agent-api.env", compose)
+        self.assertNotIn("LITELLM_MASTER_KEY", compose)
+
     def test_prometheus_token_has_only_metrics_and_self_info(self):
         info = {"key_alias": "prometheus", "models": ["no-inference"],
                 "allowed_routes": ["/metrics", "/metrics/", "/key/info"]}
@@ -79,7 +90,7 @@ class GatewayTests(unittest.TestCase):
             gateway.provision(self.root, "test")
             self.assertEqual(len(writes), 4)
             research = registry[gateway.service_key(self.root, "research-agent")]
-            self.assertEqual(research["object_permission"]["mcp_servers"], ["mcp_knowledge_id"])
+            self.assertEqual(research["object_permission"]["mcp_servers"], ["knowledge_id"])
             self.assertEqual(research["max_budget"], 0.5)
             research["max_budget"] = 2
             gateway.provision(self.root, "test")

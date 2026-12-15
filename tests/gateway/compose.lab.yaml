@@ -1,4 +1,23 @@
+name: vin-day28-gateway-lab
+
 services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    command: ["postgres", "-c", "wal_level=logical"]
+    mem_limit: 1g
+    environment:
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?run gateway.py init}
+      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD:?run gateway.py init}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/litellm/init.sql:/docker-entrypoint-initdb.d/20-litellm.sql:ro
+    networks: [core-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d litellm"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
   litellm:
     depends_on:
       fixtures:
@@ -14,3 +33,6 @@ services:
     networks:
       models:
         aliases: [vllm-embedding, mcp-data, mcp-knowledge, mcp-actions]
+
+volumes:
+  postgres-data:

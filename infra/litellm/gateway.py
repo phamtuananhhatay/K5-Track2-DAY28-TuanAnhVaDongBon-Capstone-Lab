@@ -15,11 +15,11 @@ from urllib.request import Request, urlopen
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BASE = "http://127.0.0.1:28108"
-SERVERS = ("mcp_data", "mcp_knowledge", "mcp_actions")
+SERVERS = ("data", "knowledge", "actions")
 # Model, USD budget and MCP access per service.
 POLICIES = {
     "agent-api": ("llm", 1.0, SERVERS),
-    "research-agent": ("llm", 0.5, ("mcp_knowledge",)),
+    "research-agent": ("llm", 0.5, ("knowledge",)),
     "pipeline": ("embed", 0.1, ()),
     "mcp-knowledge": ("embed", 0.1, ()),
 }
@@ -122,7 +122,7 @@ def provision(folder, master):
     servers = request("/v1/mcp/server", master)
     ids = {s.get("alias") or s.get("server_name"): s["server_id"] for s in servers}
     if not set(SERVERS).issubset(ids):
-        raise ValueError("Expected mcp_data, mcp_knowledge and mcp_actions in LiteLLM")
+        raise ValueError("Expected data, knowledge and actions in LiteLLM")
     for name, (model, budget, permitted) in POLICIES.items():
         key = service_key(folder, name)
         policy = {"key_alias": name, "models": [model], "max_budget": budget,
@@ -150,9 +150,12 @@ def main(action):
     folder = ROOT / ".work" / ("gateway-lab" if lab else "gateway")
     env_path = folder / "lab.env" if lab else ROOT / ".env"
     provider = folder / "provider.env" if lab else ROOT / ".llm.env"
-    compose = ["docker", "compose", "--env-file", str(env_path), "-f", "compose.yaml"]
+    compose = ["docker", "compose", "--project-directory", str(ROOT), "--env-file", str(env_path)]
     if lab:
-        compose += ["-p", "vin-day28-gateway-lab", "-f", "tests/gateway/compose.lab.yaml"]
+        compose += ["-p", "vin-day28-gateway-lab",
+                    "-f", "infra/litellm/compose.gateway.yaml", "-f", "tests/gateway/compose.lab.yaml"]
+    else:
+        compose += ["-f", "docker-compose.models.yml", "-f", "infra/litellm/compose.gateway.yaml"]
     runtime = os.environ.copy()
     runtime.update(GATEWAY_CONFIG=str(folder / "config.yaml"), GATEWAY_PROVIDER_FILE=str(provider))
 
@@ -167,6 +170,11 @@ def main(action):
         return run("stop", "litellm")
 
     env = init_env(env_path)
+    if not lab:
+        obs = read_env(ROOT / ".observability.env")
+        for name in ("LANGFUSE_HOST", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"):
+            if not env.get(name) and obs.get(name):
+                env[name] = obs[name]
     if lab:
         env.update(LANGFUSE_HOST="http://fixtures:8000", LANGFUSE_PUBLIC_KEY="lab-public",
                    LANGFUSE_SECRET_KEY="lab-private")
@@ -186,23 +194,23 @@ def main(action):
         return
     if not lab and not all(read_env(provider).get(k) for k in ("LLM_MODEL", "LLM_API_KEY")):
         raise ValueError("Set LLM_MODEL and LLM_API_KEY in .llm.env or run make gateway-lab")
-    if action != "verify":
+    if action not in ("verify", "verify-local"):
         run("up", "-d", "--wait", "--wait-timeout", "240", "litellm")
         provision(folder, env["LITELLM_MASTER_KEY"])
         provision_metrics(folder, env["LITELLM_MASTER_KEY"])
-    if action in ("lab", "verify"):
+    if action in ("lab", "verify", "verify-local"):
         from verify import verify
         print(datetime.now(timezone.utc).isoformat())
         if lab:
             run("exec", "-T", "fixtures", "python", "/fixtures.py", "reset")
-        verify(folder, lab)
+        verify(folder, lab, local_only=action == "verify-local")
         if lab:
             run("exec", "-T", "fixtures", "python", "/fixtures.py", "check")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["init", "up", "lab", "lab-stop", "status", "stop", "verify"])
+    parser.add_argument("action", choices=["init", "up", "lab", "lab-stop", "status", "stop", "verify", "verify-local"])
     try:
         main(parser.parse_args().action)
     except HTTPError as error:

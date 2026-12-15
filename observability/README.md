@@ -77,8 +77,9 @@ Python tạm vẫn dùng `network_mode: none`.
   có `iat/exp`, hạn 24 giờ. Hoặc cung cấp `OBS_METRICS_JWT` đã được phía auth cấp.
   Chủ Agent/MCP cần cho phép danh tính này truy cập `/metrics`; token này chỉ dùng
   cho việc scrape trong cấu hình này.
-- `LITELLM_METRICS_KEY`: key được phép đọc metrics; nếu chưa cấp riêng, dùng
-  `LITELLM_MASTER_KEY` từ môi trường lab.
+- `LITELLM_METRICS_KEY` có thể đặt riêng. Nếu để trống, `make obs-credentials`
+  đọc `.work/gateway/prometheus.token` do `make gateway-up` tạo. Chạy lại
+  `make obs-credentials` nếu khởi tạo Gateway sau Prometheus.
 - `PIPELINE_TOKEN`, `SANDBOX_TOKEN`, `A2A_TOKEN`, `QDRANT_API_KEY`: khớp với service.
 
 ```powershell

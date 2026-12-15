@@ -5,7 +5,6 @@ LiteLLM v1.111.0 chạy một worker, giới hạn 2 GiB, nghe tại `127.0.0.1:
 ## Chạy trên máy mới
 
 Cần Python 3.11+, Docker Compose hỗ trợ `env_file.format: raw` (2.30+) và Make. Trên Windows có thể thay `make gateway-up` bằng `python infra/litellm/gateway.py up`, tương tự với `init`, `lab`, `lab-stop`, `verify`, `status` và `stop`. Không cần cài gói Python ngoài thư viện chuẩn.
-Cần Python 3.11+, Docker Compose hỗ trợ `env_file.format: raw` (2.30+) và Make. Trên Windows có thể thay `make gateway-up` bằng `python infra/litellm/gateway.py up`, tương tự với `init`, `lab`, `lab-stop`, `verify`, `status` và `stop`. Trong WSL dùng `python3` hoặc thêm `PYTHON=python3` vào lệnh Make. Không cần cài gói Python ngoài thư viện chuẩn.
 
 ### Kiểm thử độc lập, không cần API key
 
@@ -23,9 +22,17 @@ Kết quả lab chỉ xác minh tích hợp của gateway. Không dùng số li�
 
 1. Chạy `make gateway-init` ở thư mục gốc. Script bổ sung giá trị ngẫu nhiên còn thiếu cho PostgreSQL và LiteLLM trong `.env`. Giữ nguyên file và volume khi khởi động lại.
 2. Trong `.llm.env` đặt `LLM_MODEL` có tiền tố provider và `LLM_API_KEY` của nhóm. Xem [.llm.env.example](../.llm.env.example). Có thể chọn `openai/gpt-4o-mini` hoặc `openrouter/<tổ-chức>/<model>`. Mỗi dòng dùng dạng `TÊN=giá_trị` không có dấu nháy. Chỉ container LiteLLM nhận file này.
-3. Khi có Langfuse, đặt cả `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` và nếu cần `LANGFUSE_HOST` trong `.env`. Mặc định host là `http://langfuse-web:3000`. Thiếu cả hai khóa thì tắt xuất trace. Chỉ có một khóa thì báo lỗi cấu hình.
-4. Chạy `make up` hoặc `make gateway-up`. Kiểm tra bằng `make gateway-status`. Lần đầu có thể mất vài phút do tải image và khởi tạo schema.
-5. Khi các upstream đã sẵn sàng, chạy `make gateway-verify`. Lệnh gửi hai yêu cầu chat có thể tính phí và hai lô embedding. Để kiểm tra cả MCP, cung cấp JWT analyst còn hiệu lực qua biến môi trường tiến trình `GATEWAY_ANALYST_JWT`. Nếu thiếu, bước MCP báo SKIP. Không đưa JWT vào Git hay bằng chứng.
+3. Chạy `make obs-init` nếu cần Langfuse. Gateway đọc `LANGFUSE_PUBLIC_KEY` và `LANGFUSE_SECRET_KEY` từ `.observability.env`. Giá trị đặt trong `.env` được ưu tiên. Khi thiếu cả hai, gateway tắt xuất OTLP. Mặc định `LANGFUSE_HOST=http://langfuse-web:3000`.
+4. Chạy `make gateway-up`, sau đó `make obs-credentials` để cấp token riêng cho Prometheus. Khởi động lại gateway sau khi đổi cấu hình nhà cung cấp. Kiểm tra trạng thái bằng `make gateway-status`.
+5. Khi nhóm đã khởi động các dịch vụ liên quan, chọn lệnh kiểm tra theo bảng dưới.
+
+| Lệnh | Điều kiện | Phạm vi |
+|---|---|---|
+| `make gateway-agent-check` | Agent ở 28101, ba MCP, CRM có dữ liệu, mật khẩu analyst và viewer trong môi trường hoặc `.env` | Đăng nhập, liệt kê 8 tool, kiểm tra truy vấn CRM, ERP và phản hồi 403 của viewer. Không gọi LLM. |
+| `make gateway-verify-local` | Embedding server ở `vllm-embedding:8000` trên mạng `models` | Hai lô embedding, quyền truy cập và metrics. Bỏ qua mô hình chat trả phí. |
+| `make gateway-verify` | Có thêm tài khoản nhà cung cấp đang hoạt động | Kiểm tra chat và tool calling trước các bước của verify-local. Hai request chat có thể tính phí. |
+
+Hai lệnh verify còn kiểm tra MCP khi có `GATEWAY_ANALYST_JWT` còn hiệu lực trong môi trường tiến trình. Nếu không có JWT, chạy gateway-agent-check để kiểm tra MCP thông qua đăng nhập. Không ghi JWT hay thông tin đăng nhập vào Git, log hay bằng chứng.
 
 `make gateway-stop` chỉ dừng LiteLLM, giữ PostgreSQL cho các module khác. Để quay lại phiên bản trước, khôi phục cấu hình đã kiểm chứng qua Git rồi chạy lại `make gateway-up`. Giữ nguyên volume, salt và thông tin DB. Trước khi hạ phiên bản image có thay đổi schema cần kiểm tra tính tương thích của DB và bản sao lưu.
 
@@ -48,7 +55,7 @@ Các cổng nội bộ 8000 là quy ước tích hợp đề xuất. Nếu nhóm
 | Tệp dưới `.work/gateway/` | Model | Ngân sách USD | MCP |
 |---|---|---:|---|
 | agent-api.env | llm | 1.00 | Cả 3 |
-| research-agent.env | llm | 0.50 | mcp_knowledge |
+| research-agent.env | llm | 0.50 | knowledge |
 | pipeline.env | embed | 0.10 | Không |
 | mcp-knowledge.env | embed | 0.10 | Không |
 | prometheus.token | Không gọi mô hình | — | Không |
@@ -63,11 +70,7 @@ services:
         required: false
 ```
 
-Dùng `required: false` để Compose đọc được cấu hình khi chưa tạo khóa. Chỉ khởi động Agent sau khi gateway-up thành công. Tệp chứa biến `LITELLM_API_KEY`. Chat và embedding gửi `Authorization: Bearer <LITELLM_API_KEY>`.
-
-Compose Agent hiện có biến `AGENT_LITELLM_API_KEY` riêng. Khi ghép Agent, đặt biến
-này bằng service key vừa cấp; tránh để giá trị master key mặc định che mất virtual
-key từ `env_file`. Việc kiểm thử lab bên trên chưa xác minh Agent/MCP thật của nhóm.
+Dùng `required: false` để Compose đọc được cấu hình khi chưa tạo khóa. Chỉ khởi động Agent sau khi gateway-up thành công. Tệp chứa biến `LITELLM_API_KEY`. Agent của Duy ưu tiên `AGENT_LITELLM_API_KEY` nếu đã cấu hình riêng. Để trống biến này để dùng tệp do gateway sinh. Các mạng chung theo mẫu `vin-day28_agents-net`, `vin-day28_core-net` và `vin-day28_obs-net`. Chat và embedding gửi `Authorization: Bearer <LITELLM_API_KEY>`.
 
 ### MCP
 
@@ -75,57 +78,19 @@ Theo [hướng dẫn LiteLLM MCP](https://docs.litellm.ai/docs/mcp_config_refere
 
 ```text
 x-litellm-api-key: Bearer <virtual-key>
-x-mcp-mcp_data-authorization: Bearer <JWT>
-x-mcp-mcp_knowledge-authorization: Bearer <JWT>
-x-mcp-mcp_actions-authorization: Bearer <JWT>
+x-mcp-data-authorization: Bearer <JWT>
+x-mcp-knowledge-authorization: Bearer <JWT>
+x-mcp-actions-authorization: Bearer <JWT>
 ```
 
-Research Agent chỉ gửi header cho `mcp_knowledge` kèm JWT vai trò research. Agent API ánh xạ tên đầy đủ như `mcp_data-read_crm` sang `read_crm` khi trả lời client. [verify.py](../infra/litellm/verify.py) minh họa initialize, tools/list và gọi công cụ chỉ đọc.
+Research Agent chỉ gửi header cho `knowledge` kèm JWT vai trò research. Agent API ánh xạ tên đầy đủ như `data-read_crm` sang `read_crm` khi trả lời client. [verify.py](../infra/litellm/verify.py) minh họa initialize, tools/list và gọi công cụ chỉ đọc.
 
 ### Quan sát
 
-Mount riêng `.work/gateway/prometheus.token` vào container Prometheus ở đường dẫn bên dưới, chỉ đọc và cấp quyền đọc cho đúng user của Prometheus. Thêm job này vào `scrape_configs` theo [hướng dẫn metrics](https://docs.litellm.ai/docs/proxy/prometheus).
-Repo đã có job `litellm` trong `observability/prometheus/prometheus.yml`. Đặt giá
-trị token từ `.work/gateway/prometheus.token` vào `LITELLM_METRICS_KEY` trong `.env`
-hoặc `.observability.env` cục bộ, rồi chạy `python3 scripts/observability.py credentials`.
-Script cập nhật file đã mount tại `/run/prometheus-secrets/litellm-token`; không
-thêm một job `litellm` trùng tên. Job hiện có tương đương cấu hình sau theo
-[hướng dẫn metrics](https://docs.litellm.ai/docs/proxy/prometheus):
-
-```yaml
-- job_name: litellm
-  scrape_interval: 10s
-  metrics_path: /metrics/
-  authorization:
-    type: Bearer
-    credentials_file: /run/secrets/litellm-metrics
-    credentials_file: /run/prometheus-secrets/litellm-token
-  static_configs:
-    - targets: ["litellm:4000"]
-```
+[Cấu hình Prometheus](../observability/prometheus/prometheus.yml) đã khai báo `litellm:4000/metrics/`. Lệnh `make obs-credentials` lấy `LITELLM_METRICS_KEY` nếu đã đặt hoặc đọc `.work/gateway/prometheus.token`, rồi tạo tệp `/run/prometheus-secrets/litellm-token` qua bind mount. Nếu chưa có token, script đánh dấu chưa cấu hình. Chạy lại lệnh sau khi cấp hoặc thay khóa.
 
 Khi chạy thật, kiểm tra target UP và trace LLM trong giao diện Langfuse. Việc đẩy OTLP tới đầu nhận mô phỏng chưa xác nhận Langfuse đã lập chỉ mục. Không ghi log token hay nội dung file môi trường. Với model lạ, kiểm tra giá trên LiteLLM trước khi dựa vào ngân sách. Dữ liệu chi phí có thể ghi trễ khoảng một phút.
 
 ### Tích hợp PostgreSQL
 
-[init.sql](../infra/litellm/init.sql) tạo role và database riêng khi volume trống. Với PostgreSQL chung đã có dữ liệu, nhóm Platform cần đưa bước tạo role và DB vào migration nếu chưa có. Không xóa volume để chạy lại script. `make up` hiện chỉ dựng phần Cổng AI, cần ghép thêm các bước khác khi nhóm tích hợp toàn hệ thống.
-
-### Phối hợp với model-serving đã có trên main
-
-`compose.yaml` là cấu hình của Gateway được nhập từ nhánh Vũ. File
-`docker-compose.models.yml` vẫn giữ nguyên để phục vụ phần model của đồng đội,
-và cũng khai báo `postgres`/`litellm`. Khi dùng `make gateway-up`, để Gateway quản
-lý hai service này; không chạy toàn bộ hai Compose riêng chồng lên cùng project.
-Chúng dùng các volume Postgres khác tên, nên không tự thay đổi hoặc xóa volume
-đã có dữ liệu.
-
-Nếu mô hình embedding đã được tải vào `models/`, có thể chỉ bật service embedding
-từ file model-serving để nó tham gia mạng `vin-day28_models` mà Gateway đang dùng:
-
-```sh
-docker compose --env-file .env -f docker-compose.models.yml up -d --no-deps vllm-embedding
-```
-
-Langfuse/Prometheus/Grafana tiếp tục dùng `compose.observability.yaml`. Việc gom
-toàn bộ Compose, DB khởi tạo và kiểm thử Agent + MCP + dữ liệu thật là bước tích
-hợp tiếp theo của nhóm.
+Khi chạy thật, `make gateway-up` nạp chồng [compose.gateway.yaml](../infra/litellm/compose.gateway.yaml) lên [docker-compose.models.yml](../docker-compose.models.yml) (tạo DB `litellm` qua [init-litellm-db.sh](../scripts/init-litellm-db.sh)); còn môi trường lab cô lập dùng [init.sql](../infra/litellm/init.sql) để tạo role và database riêng khi volume trống. Với PostgreSQL chung đã có dữ liệu, nhóm Platform cần đưa bước tạo role và DB vào migration nếu chưa có. Không xóa volume để chạy lại script. `make up` hiện chỉ dựng phần Cổng AI, cần ghép thêm các bước khác khi nhóm tích hợp toàn hệ thống.

@@ -1,15 +1,10 @@
-PYTHON ?= python
-GATEWAY = $(PYTHON) infra/litellm/gateway.py
-
-.PHONY: up gateway-up gateway-init gateway-test gateway-verify gateway-lab gateway-lab-stop gateway-stop gateway-status
-
 # Gateway and observability commands. Full lab startup is integrated separately.
 PYTHON ?= python
 GATEWAY = $(PYTHON) infra/litellm/gateway.py
 
 .PHONY: obs-init obs-up obs-up-full obs-status obs-stop obs-validate obs-credentials \
-        up gateway-up gateway-init gateway-test gateway-verify gateway-lab \
-        gateway-lab-stop gateway-stop gateway-status
+        up gateway-up gateway-init gateway-test gateway-verify gateway-verify-local \
+        gateway-agent-check gateway-lab gateway-lab-stop gateway-stop gateway-status
 
 obs-init:
 	$(PYTHON) scripts/observability.py init
@@ -46,6 +41,12 @@ gateway-test:
 
 gateway-verify:
 	$(GATEWAY) verify
+
+gateway-verify-local:
+	$(GATEWAY) verify-local
+
+gateway-agent-check:
+	$(PYTHON) infra/litellm/check_agent.py
 
 gateway-lab:
 	$(GATEWAY) lab

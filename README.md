@@ -37,8 +37,8 @@ Phần **6 · Quan sát** đã có cấu hình riêng: xem [observability/README
 để chạy Prometheus/Grafana trước, ghép 6 container quan sát và kiểm thử SLO.
 Các phần ứng dụng/dữ liệu còn lại vẫn cần được nhóm triển khai theo đặc tả.
 
-Phần **2 · AI Gateway** đã có mã nguồn trong `infra/litellm/`, cấu hình `compose.yaml`
-và các lệnh `make gateway-*`: xem [docs/AI-GATEWAY.md](docs/AI-GATEWAY.md).
+Phần **2 · AI Gateway** đã có mã nguồn trong `infra/litellm/`, cấu hình `infra/litellm/compose.gateway.yaml`
+(nạp chồng `docker-compose.models.yml`) và các lệnh `make gateway-*`: xem [docs/AI-GATEWAY.md](docs/AI-GATEWAY.md).
 `make up` hiện chỉ khởi động Gateway; chưa phải lệnh dựng toàn bộ nền tảng.
 
 Một người tạo repo công khai của nhóm từ repo này (Use this template / fork), mời các bạn còn lại. Mỗi vai một nhánh, hợp nhất bằng Pull Request có review chéo (lịch sử commit là bằng chứng đóng góp). Điền [TEAM.md](TEAM.md). Không commit bí mật (`.env`, khóa mô hình): repo công khai, lộ khóa là bị trừ điểm nặng và khóa bị thu hồi.
