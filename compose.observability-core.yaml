@@ -1,0 +1,49 @@
+# Shared prerequisites for local CP6 work; reuse the Gateway's postgres service.
+services:
+  postgres:
+    image: ${OBS_POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+
+  minio:
+    image: ${MINIO_IMAGE:-dappros/minio:RELEASE.2025-09-07T16-13-09Z}
+    restart: unless-stopped
+    mem_limit: 800m
+    command: [server, /data, --console-address, ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?run observability.py prepare}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?run observability.py prepare}
+      MC_HOST_bootstrap: ${MINIO_BOOTSTRAP_URL:?run observability.py prepare}
+    ports: ["127.0.0.1:28103:9000", "127.0.0.1:28104:9001"]
+    volumes: [minio-data:/data]
+    networks: [core-net]
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:9000/minio/health/live]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  observability-db-init:
+    image: ${OBS_POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+    profiles: [observability]
+    mem_limit: 128m
+    restart: "no"
+    entrypoint: [psql, -v, ON_ERROR_STOP=1, -f, /bootstrap.sql]
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: ${PG_ADMIN_PASSWORD:?run observability.py prepare}
+      LANGFUSE_DB_PASSWORD: ${LANGFUSE_DB_PASSWORD:?run observability.py prepare}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD:?run observability.py prepare}
+    volumes:
+      - ./observability/postgres/bootstrap.sql:/bootstrap.sql:ro
+    networks: [core-net]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+networks:
+  core-net:
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_core-net
+
+volumes:
+  minio-data:

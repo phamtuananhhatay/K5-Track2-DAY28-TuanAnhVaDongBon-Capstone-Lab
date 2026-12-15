@@ -9,11 +9,13 @@ viên khác hoàn thành. Langfuse dùng Postgres và MinIO chung của nhóm.
 | File | Nội dung |
 |---|---|
 | `compose.observability.yaml` ở gốc repo | 6 service, image ghim theo đề, giới hạn RAM, healthcheck, volume và network |
+| `compose.observability-core.yaml`, `observability/postgres/bootstrap.sql` | Dependency Postgres/MinIO, tạo DB/role lặp lại an toàn |
 | `observability/prometheus/prometheus.yml` | 10 target, scrape mỗi 10 giây, đường dẫn và xác thực |
 | `observability/prometheus/rules/slo.yaml` | 3 recording rule và 5 alert |
 | `observability/grafana/provisioning/` | Tự khai báo datasource và nạp dashboard |
 | `observability/grafana/dashboards/day28.json` | 20 panel |
 | `scripts/observability.py` | Sinh env, chuẩn bị credential, kiểm tra, chạy và dừng |
+| `scripts/observability_probe.py` | Đọc trạng thái thật và xác minh Langfuse đã lưu trace probe |
 | `tests/observability/` | Kiểm tra cấu trúc và các tình huống SLO bằng promtool |
 
 ## Chạy Prometheus + Grafana trước
@@ -41,8 +43,63 @@ Không có dữ liệu giả để làm panel hiện số. Prometheus tự scrap
 
 Các mục tiêu Makefile tương đương: `make obs-init`, `make obs-up`,
 `make obs-up-full`, `make obs-status`, `make obs-stop`, `make obs-validate`,
-`make obs-credentials`. Makefile hiện chỉ xử lý phần quan sát; người tích hợp bổ
-sung các mục tiêu toàn lab (`make up`, `make test`, ...).
+`make obs-credentials`. Makefile cũng có nhóm `gateway-*`; `make up` hiện chỉ
+dựng Gateway. Người tích hợp bổ sung các mục tiêu toàn lab (`make test`, ...).
+
+## Làm tiếp Langfuse ngay khi chưa có hạ tầng Data
+
+Có thể dựng hai dependency dùng chung là Postgres và MinIO, rồi bật đủ 6 container
+quan sát bằng một lệnh trong WSL:
+
+```bash
+python3 scripts/observability.py up --full --with-dependencies
+```
+
+Hoặc `make obs-up-local PYTHON=python3`. Lệnh này:
+
+1. Bổ sung credential còn thiếu vào `.env` và `.observability.env`, giữ nguyên giá
+   trị không rỗng. Có thể chạy riêng bước này bằng `python3 scripts/observability.py prepare`.
+2. Dùng Postgres của `compose.yaml`, bổ sung MinIO qua `compose.observability-core.yaml`.
+3. Tạo DB/role `langfuse` và `agent`/`agent_state` nếu chưa có; không xóa DB hoặc đổi
+   mật khẩu role đang tồn tại. Nếu role đã có, cần dùng mật khẩu đúng của hạ tầng đó.
+4. Tạo các bucket `lake`, `artifacts`, `langfuse` nếu chưa có, rồi bật 6 service quan sát.
+5. Reload rule Prometheus để áp dụng thay đổi ngay cả khi container không bị tạo lại.
+
+Đây là **6 container quan sát + 2 dependency dùng chung**; bước khởi tạo DB là một
+container chạy một lần rồi xóa. Không tự khởi động Gateway, Agent, MCP, pipeline
+hoặc research-agent. Không tự điền API key mô hình; `.llm.env` được tạo mẫu nếu thiếu.
+
+MinIO mặc định dùng mirror `dappros/minio:RELEASE.2025-09-07T16-13-09Z` vì tag chính
+thức tương ứng không còn pull được từ Quay khi kiểm tra. Mirror công bố giữ nguyên
+binary upstream; xem [thông tin image](https://hub.docker.com/r/dappros/minio).
+Có thể thay `MINIO_IMAGE` bằng image S3-compatible đã kiểm chứng của nhóm. Biến
+`OBS_POSTGRES_IMAGE` cho phép dùng image Postgres 16/pgvector ghim phiên bản đã có;
+mặc định vẫn là `pgvector/pgvector:pg16`. Lần chạy cục bộ này chọn image đã cache
+`pgvector/pgvector:0.8.7-pg16` để tránh tải lại.
+
+Nếu nhóm đã có Postgres/MinIO đang chạy, điền các kết nối hiện có và dùng
+`up --full` như phần dưới, không cần tạo dependency mới. Không chạy đồng thời
+Compose model-serving để quản lý một Postgres khác tên volume.
+
+### Kiểm tra và lưu bằng chứng thật
+
+```bash
+python3 scripts/observability.py verify
+python3 scripts/observability.py smoke
+```
+
+`verify` ghi `evidence/cp6-status.json`: target UP/DOWN, số panel có dữ liệu, rule và
+trace thật có hay chưa. Thiếu service được ghi rõ, không thay bằng dữ liệu mẫu.
+Việc chưa thử tắt/bật pipeline luôn được ghi là chưa kiểm chứng.
+
+`evidence/cp6-prerequisites.json` ghi lần kiểm tra thật đăng nhập Postgres bằng hai
+role và danh sách bucket MinIO. Các file evidence là ảnh chụp trạng thái tại thời
+điểm kiểm tra, không phải cam kết CP6 đã đạt hoặc các dịch vụ luôn đang chạy.
+
+`smoke` gửi trace **`observability-smoke`** và span `INFRA:ingestion-probe` vào
+Langfuse thật, sau đó đọc lại để xác minh đã lưu. Kết quả ghi vào
+`evidence/cp6-langfuse-smoke.json` **chỉ khi xác minh thành công**. Đây là phép thử
+hạ tầng; không thay thế trace `agent-chat`, tool span hoặc trace LiteLLM của CP6.
 
 ## Thỏa thuận cần gửi cho nhóm ngay
 
@@ -77,8 +134,8 @@ Python tạm vẫn dùng `network_mode: none`.
   có `iat/exp`, hạn 24 giờ. Hoặc cung cấp `OBS_METRICS_JWT` đã được phía auth cấp.
   Chủ Agent/MCP cần cho phép danh tính này truy cập `/metrics`; token này chỉ dùng
   cho việc scrape trong cấu hình này.
-- `LITELLM_METRICS_KEY`: key được phép đọc metrics; nếu chưa cấp riêng, dùng
-  `LITELLM_MASTER_KEY` từ môi trường lab.
+- `LITELLM_METRICS_KEY`: key được phép đọc metrics; nếu trống, tự dùng key được
+  Gateway cấp ở `.work/gateway/prometheus.token`, rồi mới fallback master key.
 - `PIPELINE_TOKEN`, `SANDBOX_TOKEN`, `A2A_TOKEN`, `QDRANT_API_KEY`: khớp với service.
 
 ```powershell
@@ -100,6 +157,11 @@ target cần xác thực sẽ thất bại rõ ràng. Cập nhật lại credent
 | sandbox-runner | `day28_sandbox_runs_total{outcome="ok\|error\|timeout"}` |
 | research-agent | `day28_a2a_tasks_total{outcome}` |
 | LiteLLM | Bật callback `prometheus`; xuất histogram latency, counter spend/input/output tokens |
+
+Agent hiện xuất thêm `day28_agent_tool_calls_total{tool,outcome}` cho các lần
+thực thi thật, gồm thành công, lỗi, bị backend từ chối và sandbox timeout. Yêu cầu
+ghi đang chờ duyệt không làm tăng counter thực thi; chỉ tăng sau khi duyệt và gọi
+MCP. Các metric không chứa đối số tool, mật khẩu hay định danh người dùng.
 
 Các chuỗi có dấu `|` trong bảng biểu thị các giá trị được phép, không phải một
 giá trị label chứa dấu `|`. Một `/chat` được xử lý hợp lệ, kể cả tạm dừng chờ duyệt
@@ -201,9 +263,9 @@ python scripts/observability.py validate --promtool <duong-dan-promtool>
 ```
 
 Dùng promtool **3.5.0**, cùng phiên bản Prometheus. Lệnh kiểm tra cấu trúc YAML,
-JSON dashboard, rule, mọi biểu thức dashboard và chạy 11 tình huống SLO (idle,
+JSON dashboard, rule, mọi biểu thức dashboard và chạy 12 tình huống SLO (idle,
 zero traffic, lưu lượng thấp, lỗi toàn bộ, latency, mất nhịp, lỗi contract, phục
-hồi, counter reset). Nếu có Docker CLI và env, kiểm thêm `compose config --quiet`.
+hồi, counter reset, lượt chờ duyệt hợp lệ). Nếu có Docker CLI và env, kiểm thêm `compose config --quiet`.
 `promtool` và Compose CLI độc lập cục bộ trong `.work/tools/` cũng được tự nhận
 diện khi kiểm cấu hình. Kiểm tra này không khởi động container.
 

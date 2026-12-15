@@ -3,6 +3,7 @@ import argparse
 import base64
 import hashlib
 import hmac
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENV = ROOT / '.observability.env'
 SECRET_DIR = ROOT / '.work/observability/secrets'
 COMPOSE = ROOT / 'compose.observability.yaml'
+CORE_COMPOSE = ROOT / 'compose.observability-core.yaml'
 
 
 def read_env(path):
@@ -78,6 +80,57 @@ def init():
     credentials()
 
 
+def update_env(path, additions):
+    """Add missing values while preserving comments and all nonempty settings."""
+    existing = read_env(path)
+    lines = path.read_text(encoding='utf-8-sig').splitlines() if path.exists() else []
+    changed = False
+    for key, value in additions.items():
+        if value and not existing.get(key):
+            lines = [line for line in lines if line.partition('=')[0].strip() != key]
+            lines.append(f'{key}={value}')
+            existing[key] = value
+            changed = True
+    if changed:
+        private_write(path, '\n'.join(lines) + '\n')
+    return existing
+
+
+def prepare():
+    """Prepare shared local prerequisites without changing an existing DB/volume."""
+    init()
+    spec = importlib.util.spec_from_file_location('gateway_bootstrap', ROOT / 'infra/litellm/gateway.py')
+    gateway = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gateway)
+    gateway.init_env(ROOT / '.env')
+    shared = update_env(ROOT / '.env', {
+        **{key: secrets.token_hex(24) for key in [
+            'LANGFUSE_DB_PASSWORD', 'AGENT_DB_PASSWORD', 'JWT_SECRET', 'SANDBOX_TOKEN',
+            'A2A_TOKEN', 'ANALYST_PASSWORD', 'VIEWER_PASSWORD', 'MINIO_ROOT_PASSWORD']},
+        'MINIO_ROOT_USER': 'day28-minio',
+    })
+    # Keep one source of truth for service credentials across Compose modules.
+    shared = {**shared, **{key: os.environ[key] for key in shared if os.environ.get(key)}}
+    env = settings()
+    user = quote(shared['MINIO_ROOT_USER'], safe='')
+    password = quote(shared['MINIO_ROOT_PASSWORD'], safe='')
+    update_env(ENV, {
+        'LANGFUSE_DATABASE_URL': 'postgresql://langfuse:' + quote(shared['LANGFUSE_DB_PASSWORD'], safe='') + '@postgres:5432/langfuse',
+        'LANGFUSE_S3_ACCESS_KEY_ID': shared['MINIO_ROOT_USER'],
+        'LANGFUSE_S3_SECRET_ACCESS_KEY': shared['MINIO_ROOT_PASSWORD'],
+        'MINIO_BOOTSTRAP_URL': f'http://{user}:{password}@127.0.0.1:9000',
+    })
+    # Gateway's bootstrap reads .env; both modules must use the same project keys.
+    update_env(ROOT / '.env', {key: env.get(key, '') for key in [
+        'LANGFUSE_PUBLIC_KEY', 'LANGFUSE_SECRET_KEY', 'LANGFUSE_HOST']})
+    update_env(ROOT / '.env', {'LANGFUSE_HOST': 'http://langfuse-web:3000'})
+    provider = ROOT / '.llm.env'
+    if not provider.exists():
+        private_write(provider, (ROOT / '.llm.env.example').read_text(encoding='utf-8'))
+    credentials()
+    print('Prepared local Postgres/MinIO settings; existing nonempty values preserved.')
+
+
 def jwt_token(secret, ttl):
     def encode(value):
         return base64.urlsafe_b64encode(value).rstrip(b'=')
@@ -94,9 +147,11 @@ def credentials(ttl=86400):
     token = env.get('OBS_METRICS_JWT', '')
     if not token and env.get('JWT_SECRET'):
         token = jwt_token(env['JWT_SECRET'], ttl)
+    gateway_metrics = ROOT / '.work/gateway/prometheus.token'
+    gateway_token = gateway_metrics.read_text().strip() if gateway_metrics.is_file() else ''
     tokens = {
         'metrics-jwt': token,
-        'litellm-token': env.get('LITELLM_METRICS_KEY') or env.get('LITELLM_MASTER_KEY', ''),
+        'litellm-token': env.get('LITELLM_METRICS_KEY') or gateway_token or env.get('LITELLM_MASTER_KEY', ''),
         'pipeline-token': env.get('PIPELINE_TOKEN', ''),
         'a2a-token': env.get('A2A_TOKEN', ''),
         'sandbox-token': env.get('SANDBOX_TOKEN', ''),
@@ -119,10 +174,13 @@ def credentials(ttl=86400):
         print(f'Generated metrics JWT expires in {ttl // 3600}h; rerun credentials to renew.')
 
 
-def compose_args(profile='observability'):
+def compose_args(profile='observability', with_dependencies=False):
     if not shutil.which('docker'):
-        raise ValueError('Docker CLI is unavailable. Install/start Docker Desktop before running containers.')
-    return ['docker', 'compose', '--env-file', str(ENV), '-f', str(COMPOSE), '--profile', profile]
+        raise ValueError('Docker CLI is unavailable. Start Docker Engine in WSL or Docker Desktop.')
+    command = ['docker', 'compose', '--progress', 'quiet']
+    if with_dependencies:
+        command += ['--env-file', str(ROOT / '.env'), '-f', str(ROOT / 'compose.yaml'), '-f', str(CORE_COMPOSE)]
+    return command + ['--env-file', str(ENV), '-f', str(COMPOSE), '--profile', profile]
 
 
 def run(command, **kwargs):
@@ -138,7 +196,7 @@ def validate(promtool=None):
         import yaml
     except ImportError as exc:
         raise ValueError('Install validation dependency: python -m pip install -r observability/requirements-dev.txt') from exc
-    files = [COMPOSE, *sorted((ROOT / 'observability').rglob('*.yaml')),
+    files = [COMPOSE, CORE_COMPOSE, *sorted((ROOT / 'observability').rglob('*.yaml')),
              *sorted((ROOT / 'observability').rglob('*.yml')),
              ROOT / 'tests/observability/slo.test.yaml']
     for path in files:
@@ -191,20 +249,33 @@ def validate(promtool=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['init', 'credentials', 'validate', 'up', 'status', 'stop'])
+    parser.add_argument('command', choices=['init', 'prepare', 'credentials', 'validate', 'up', 'status', 'stop', 'verify', 'smoke'])
     parser.add_argument('--full', action='store_true', help='Start all 6 containers; requires shared Postgres/MinIO.')
     parser.add_argument('--promtool', help='Path to a local promtool executable')
+    parser.add_argument('--with-dependencies', action='store_true', help='Provision the local shared Postgres/MinIO prerequisites.')
     args = parser.parse_args()
     if args.command == 'init':
         init()
+    elif args.command == 'prepare':
+        prepare()
     elif args.command == 'credentials':
         credentials()
     elif args.command == 'validate':
         validate(args.promtool)
+    elif args.command in {'verify', 'smoke'}:
+        from observability_probe import verify, smoke
+        if args.command == 'verify':
+            verify(ROOT, settings())
+        else:
+            smoke(ROOT, settings())
     else:
         if not ENV.exists():
             raise ValueError('Run python scripts/observability.py init first.')
         if args.command == 'up':
+            if args.with_dependencies:
+                if not args.full:
+                    raise ValueError('--with-dependencies requires --full.')
+                prepare()
             env = settings()
             required = ['GRAFANA_ADMIN_PASSWORD']
             if args.full:
@@ -216,9 +287,19 @@ def main():
             if missing:
                 raise ValueError('Missing settings: ' + ', '.join(missing) + '. Edit .observability.env; see observability/README.md.')
             credentials()
-            command = compose_args('observability' if args.full else 'metrics')
+            command = compose_args('observability' if args.full else 'metrics', args.with_dependencies)
             run(command + ['config', '--quiet'])
-            run(command + ['up', '-d', '--wait', '--wait-timeout', '300'])
+            if args.with_dependencies:
+                run(command + ['up', '-d', '--wait', '--wait-timeout', '180', 'postgres', 'minio'])
+                run(command + ['run', '--rm', '--no-deps', 'observability-db-init'])
+                run(command + ['exec', '-T', 'minio', 'mc', 'mb', '--ignore-existing',
+                               'bootstrap/lake', 'bootstrap/artifacts', 'bootstrap/langfuse'])
+            services = ['prometheus', 'grafana']
+            if args.full:
+                services += ['clickhouse', 'redis', 'langfuse-web', 'langfuse-worker']
+            run(command + ['up', '-d', '--wait', '--wait-timeout', '300', *services])
+            # Rules are bind-mounted; an unchanged container still needs a reload.
+            run(command + ['kill', '--signal', 'SIGHUP', 'prometheus'])
         elif args.command == 'status':
             run(compose_args() + ['ps', '-a'])
         elif args.command == 'stop':
