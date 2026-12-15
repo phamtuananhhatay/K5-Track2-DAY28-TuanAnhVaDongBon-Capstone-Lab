@@ -304,6 +304,11 @@ def test_agent_api_auth_rbac_hitl_and_threads() -> None:
     assert ok_crm.json()["result"]["account_id"] == "C-1001"
 
     # 3. HITL chat -> approval_required
+    from prometheus_client import REGISTRY
+    writes_before = REGISTRY.get_sample_value(
+        "day28_agent_tool_calls_total", {"tool": "create_credit_request", "outcome": "ok"}
+    ) or 0
+    successes_before = REGISTRY.get_sample_value("day28_agent_chats_total", {"outcome": "ok"}) or 0
     chat_res = client.post(
         "/chat",
         headers=analyst_h,
@@ -314,6 +319,10 @@ def test_agent_api_auth_rbac_hitl_and_threads() -> None:
     assert chat_data["status"] == "approval_required"
     assert chat_data["interrupt"]["account_id"] == "C-1001"
     assert chat_data["interrupt"]["requested_vnd"] == 500_000_000
+    assert (REGISTRY.get_sample_value(
+        "day28_agent_tool_calls_total", {"tool": "create_credit_request", "outcome": "ok"}
+    ) or 0) == writes_before
+    assert REGISTRY.get_sample_value("day28_agent_chats_total", {"outcome": "ok"}) == successes_before + 1
 
     # 4. Viewer CANNOT approve (must be 403)
     viewer_resume = client.post(
@@ -334,6 +343,9 @@ def test_agent_api_auth_rbac_hitl_and_threads() -> None:
     assert resume_data["status"] == "done"
     assert "R-9001" in resume_data["answer"]
     assert "create_credit_request" in resume_data["tool_calls"]
+    assert REGISTRY.get_sample_value(
+        "day28_agent_tool_calls_total", {"tool": "create_credit_request", "outcome": "ok"}
+    ) == writes_before + 1
 
     # 6. Thread isolation: analyst sees thread, viewer gets 404
     t_owner = client.get("/threads/t-hitl", headers=analyst_h)
@@ -346,3 +358,25 @@ def test_agent_api_auth_rbac_hitl_and_threads() -> None:
     assert "day28_agent_chats_total" in metrics_text
     assert "day28_agent_chat_seconds" in metrics_text
     assert "day28_agent_tool_denied_total" in metrics_text
+    assert "day28_agent_tool_calls_total" in metrics_text
+
+
+def test_tool_execution_metrics_count_errors_and_timeouts(monkeypatch) -> None:
+    from prometheus_client import REGISTRY
+    import tools
+    claims = verify_token(issue_token(sub="analyst", role="analyst", ttl=300))
+    client = MagicMock()
+
+    def counter(tool, outcome):
+        return REGISTRY.get_sample_value("day28_agent_tool_calls_total", {"tool": tool, "outcome": outcome}) or 0
+
+    for error, outcome in [(RuntimeError("upstream unavailable"), "error"), (PermissionError("forbidden"), "denied")]:
+        before = counter("read_crm", outcome)
+        client.call_tool.side_effect = error
+        with pytest.raises(type(error)):
+            tools.execute_direct_tool("read_crm", {}, claims, client)
+        assert counter("read_crm", outcome) == before + 1
+    before = counter("run_python", "timeout")
+    monkeypatch.setattr(tools, "call_sandbox_python", lambda code: {"exit_code": 137, "timed_out": True})
+    tools.execute_direct_tool("run_python", {"code": "while True: pass"}, claims, client)
+    assert counter("run_python", "timeout") == before + 1

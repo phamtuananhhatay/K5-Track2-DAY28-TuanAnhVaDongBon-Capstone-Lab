@@ -72,11 +72,11 @@ services:
 
 networks:
   core-net:
-    name: vin-day28-core-net
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_core-net
   agents-net:
-    name: vin-day28-agents-net
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_agents-net
   sandbox-net:
-    name: vin-day28-sandbox-net
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_sandbox-net
     internal: true
   obs-net:
-    name: vin-day28-obs-net
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_obs-net

@@ -17,6 +17,12 @@ def read_yaml(path):
 
 
 class ConfigurationTests(unittest.TestCase):
+    def test_agent_and_observability_share_network_names(self):
+        agent = read_yaml('docker-compose.agent.yml')
+        obs = read_yaml('compose.observability.yaml')
+        for network in ['core-net', 'obs-net']:
+            self.assertEqual(agent['networks'][network]['name'], obs['networks'][network]['name'])
+
     def test_prometheus_secret_mount_is_outside_read_only_config(self):
         service = read_yaml('compose.observability.yaml')['services']['prometheus']
         mounts = [mount.rsplit(':', 2) for mount in service['volumes'] if mount.endswith(':ro')]

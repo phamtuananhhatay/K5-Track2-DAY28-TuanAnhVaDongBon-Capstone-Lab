@@ -25,10 +25,11 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from agent_runtime import AgentRuntime
+from agent_metrics import AGENT_CHATS_TOTAL, AGENT_CHAT_SECONDS, AGENT_TOOL_DENIED_TOTAL
 from shared.auth import (
     TOOL_ROLES,
     AuthError,
@@ -46,23 +47,6 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s [agent-api] %(message)s",
 )
 logger = logging.getLogger("agent-api")
-
-# Required Prometheus metrics (docs/API-SPEC.md)
-AGENT_CHATS_TOTAL = Counter(
-    "day28_agent_chats_total",
-    "Total /chat and /chat/resume requests by outcome",
-    ["outcome"],
-)
-AGENT_CHAT_SECONDS = Histogram(
-    "day28_agent_chat_seconds",
-    "Latency of agent chat turns in seconds",
-    buckets=(0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 20.0, 40.0, 60.0),
-)
-AGENT_TOOL_DENIED_TOTAL = Counter(
-    "day28_agent_tool_denied_total",
-    "Total denied tool invocations by tool name and user role",
-    ["tool", "role"],
-)
 
 runtime = AgentRuntime()
 
@@ -180,18 +164,18 @@ def chat(req: ChatRequest, claims: UserClaims = Depends(require_user)) -> ChatRe
             message=req.message,
             on_tool_denied=_record_tool_denied,
         )
-        outcome = "approval_required" if res["status"] == "approval_required" else "ok"
-        AGENT_CHATS_TOTAL.labels(outcome=outcome).inc()
-        AGENT_CHAT_SECONDS.observe(time.monotonic() - started)
+        # Pausing for human approval is a successfully handled turn.
+        AGENT_CHATS_TOTAL.labels(outcome="ok").inc()
         return ChatResponse(**res)
     except HTTPException:
         AGENT_CHATS_TOTAL.labels(outcome="error").inc()
         raise
     except Exception as exc:
         AGENT_CHATS_TOTAL.labels(outcome="error").inc()
-        AGENT_CHAT_SECONDS.observe(time.monotonic() - started)
         logger.error("Chat error on thread %s: %s", thread_id, redact_secrets(str(exc)))
         raise HTTPException(status_code=500, detail="Agent execution failed") from exc
+    finally:
+        AGENT_CHAT_SECONDS.observe(time.monotonic() - started)
 
 
 @app.post("/chat/resume", response_model=ChatResponse)
@@ -211,18 +195,17 @@ def chat_resume(req: ResumeRequest, claims: UserClaims = Depends(require_user)) 
             approve=req.approve,
             on_tool_denied=_record_tool_denied,
         )
-        outcome = "approval_required" if res["status"] == "approval_required" else "ok"
-        AGENT_CHATS_TOTAL.labels(outcome=outcome).inc()
-        AGENT_CHAT_SECONDS.observe(time.monotonic() - started)
+        AGENT_CHATS_TOTAL.labels(outcome="ok").inc()
         return ChatResponse(**res)
     except HTTPException:
         AGENT_CHATS_TOTAL.labels(outcome="error").inc()
         raise
     except Exception as exc:
         AGENT_CHATS_TOTAL.labels(outcome="error").inc()
-        AGENT_CHAT_SECONDS.observe(time.monotonic() - started)
         logger.error("Resume error on thread %s: %s", req.thread_id, redact_secrets(str(exc)))
         raise HTTPException(status_code=500, detail="Agent resume failed") from exc
+    finally:
+        AGENT_CHAT_SECONDS.observe(time.monotonic() - started)
 
 
 @app.get("/threads/{thread_id}")

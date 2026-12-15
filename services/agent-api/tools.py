@@ -17,6 +17,7 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 
 from mcp_client import MCPGatewayClient
+from agent_metrics import AGENT_TOOL_CALLS_TOTAL, tool_outcome
 from shared.auth import UserClaims, is_tool_allowed, redact_secrets
 
 logger = logging.getLogger("agent-api.tools")
@@ -256,17 +257,24 @@ def execute_direct_tool(
     traceparent: str | None = None,
 ) -> Any:
     """Direct tool execution used by POST /tools/call (after RBAC check)."""
-    if tool_name == "run_python":
-        return call_sandbox_python(str(args.get("code", "")))
-    if tool_name == "ask_research_agent":
-        return call_research_agent_a2a(str(args.get("question", "")))
-    return mcp_client.call_tool(
-        short_name=tool_name,
-        arguments=args,
-        role=claims.role,
-        user_jwt=claims.raw_token,
-        traceparent=traceparent,
-    )
+    try:
+        if tool_name == "run_python":
+            result = call_sandbox_python(str(args.get("code", "")))
+        elif tool_name == "ask_research_agent":
+            result = call_research_agent_a2a(str(args.get("question", "")))
+        else:
+            result = mcp_client.call_tool(
+                short_name=tool_name, arguments=args, role=claims.role,
+                user_jwt=claims.raw_token, traceparent=traceparent,
+            )
+    except PermissionError:
+        AGENT_TOOL_CALLS_TOTAL.labels(tool=tool_name, outcome="denied").inc()
+        raise
+    except Exception:
+        AGENT_TOOL_CALLS_TOTAL.labels(tool=tool_name, outcome="error").inc()
+        raise
+    AGENT_TOOL_CALLS_TOTAL.labels(tool=tool_name, outcome=tool_outcome(result)).inc()
+    return result
 
 
 def _format_tool_output(result: Any) -> str:
@@ -353,12 +361,9 @@ def build_agent_tools(
                     "idempotency_key": idem_key,
                 }
                 try:
-                    result = mcp_client.call_tool(
-                        short_name="create_credit_request",
-                        arguments=call_args,
-                        role=claims.role,
-                        user_jwt=claims.raw_token,
-                        traceparent=traceparent,
+                    result = execute_direct_tool(
+                        tool_name="create_credit_request", args=call_args,
+                        claims=claims, mcp_client=mcp_client, traceparent=traceparent,
                     )
                     out = _format_tool_output(result)
                     if tracker.on_tool_span:
@@ -366,7 +371,10 @@ def build_agent_tools(
                     return out
                 except PermissionError:
                     tracker.record_denied("create_credit_request", claims.role)
-                    return "TỪ CHỐI: MCP server từ chối quyền tạo yêu cầu nâng hạn mức."
+                    msg = "TỪ CHỐI: MCP server từ chối quyền tạo yêu cầu nâng hạn mức."
+                    if tracker.on_tool_span:
+                        tracker.on_tool_span("create_credit_request", call_args, msg, "denied")
+                    return msg
                 except Exception as exc:
                     err = f"LỖI khi tạo yêu cầu nâng hạn mức: {redact_secrets(str(exc))}"
                     if tracker.on_tool_span:
