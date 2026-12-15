@@ -5,9 +5,9 @@ from urllib.error import HTTPError
 
 from gateway import SERVERS, read_env, request
 
-EXPECTED = {"mcp_data": ["describe_dataset", "read_crm", "read_erp", "query_gold", "get_lineage"],
-            "mcp_knowledge": ["search_documents", "get_document"],
-            "mcp_actions": ["create_credit_request"]}
+EXPECTED = {"data": ["describe_dataset", "read_crm", "read_erp", "query_gold", "get_lineage"],
+            "knowledge": ["search_documents", "get_document"],
+            "actions": ["create_credit_request"]}
 
 
 def check(condition, label):
@@ -19,7 +19,7 @@ def check(condition, label):
 def mcp(key, jwt, servers):
     headers = {"Accept": "application/json, text/event-stream", "x-litellm-api-key": "Bearer " + key}
     for server in servers:
-        token = jwt or "lab-" + server.replace("_", "-")
+        token = jwt or "lab-mcp-" + server
         headers[f"x-mcp-{server}-authorization"] = "Bearer " + token
 
     def rpc(number, method, params):
@@ -47,14 +47,14 @@ def mcp(key, jwt, servers):
     tools = {t["name"] for t in rpc(2, "tools/list", {})["tools"]}
     expected = {s + "-" + t for s in servers for t in EXPECTED[s]}
     check(expected <= tools, "MCP tools/list " + str(len(expected)))
-    if "mcp_data" in servers:
-        result = rpc(3, "tools/call", {"name": "mcp_data-describe_dataset", "arguments": {}})
+    if "data" in servers:
+        result = rpc(3, "tools/call", {"name": "data-describe_dataset", "arguments": {}})
         check(result.get("content") and not result.get("isError"), "MCP describe_dataset")
     else:
         check(tools == expected, "research-agent MCP scope")
 
 
-def verify(folder, lab):
+def verify(folder, lab, local_only=False):
     def key(service):
         return read_env(folder / (service + ".env"))["LITELLM_API_KEY"]
 
@@ -66,16 +66,19 @@ def verify(folder, lab):
         check(exc.code == 401, "invalid key rejected")
     else:
         raise ValueError("Invalid key accepted")
-    chat = {"model": "llm", "messages": [{"role": "user", "content": "Chào tôi bằng tiếng Việt."}]}
-    response = request("/v1/chat/completions", key("agent-api"), chat)
-    check(response["choices"][0]["message"]["content"].strip(), "chat llm")
-    chat["messages"][0]["content"] = "Gọi công cụ get_time để xem giờ hiện tại."
-    chat["tools"] = [{"type": "function", "function": {"name": "get_time",
-                      "description": "Get current time", "parameters": {"type": "object", "properties": {}}}}]
-    chat["tool_choice"] = "required"
-    response = request("/v1/chat/completions", key("research-agent"), chat)
-    calls = response["choices"][0]["message"].get("tool_calls") or []
-    check(calls and calls[0]["function"]["name"] == "get_time", "tool calling")
+    if local_only:
+        print("SKIP paid chat and tool calling (local-only)")
+    else:
+        chat = {"model": "llm", "max_tokens": 128, "messages": [{"role": "user", "content": "Chào tôi bằng tiếng Việt."}]}
+        response = request("/v1/chat/completions", key("agent-api"), chat)
+        check(response["choices"][0]["message"]["content"].strip(), "chat llm")
+        chat["messages"][0]["content"] = "Gọi công cụ get_time để xem giờ hiện tại."
+        chat["tools"] = [{"type": "function", "function": {"name": "get_time",
+                          "description": "Get current time", "parameters": {"type": "object", "properties": {}}}}]
+        chat["tool_choice"] = "required"
+        response = request("/v1/chat/completions", key("research-agent"), chat)
+        calls = response["choices"][0]["message"].get("tool_calls") or []
+        check(calls and calls[0]["function"]["name"] == "get_time", "tool calling")
     for service in ("pipeline", "mcp-knowledge"):
         batch = {"model": "embed", "input": ["Hạn mức", "Đơn hàng"]}
         rows = request("/v1/embeddings", key(service), batch)["data"]
@@ -88,8 +91,8 @@ def verify(folder, lab):
         mcp(key("agent-api"), jwt, SERVERS)
     else:
         print("SKIP MCP: supply GATEWAY_ANALYST_JWT from agent-api")
-    if lab:
-        mcp(key("research-agent"), None, ("mcp_knowledge",))
+    if lab and not local_only:
+        mcp(key("research-agent"), None, ("knowledge",))
         try:
             request("/v1/chat/completions", key("pipeline"), chat)
         except HTTPError as exc:

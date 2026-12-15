@@ -148,10 +148,10 @@ def credentials(ttl=86400):
     if not token and env.get('JWT_SECRET'):
         token = jwt_token(env['JWT_SECRET'], ttl)
     gateway_metrics = ROOT / '.work/gateway/prometheus.token'
-    gateway_token = gateway_metrics.read_text().strip() if gateway_metrics.is_file() else ''
+    gateway_token = gateway_metrics.read_text(encoding='utf-8').strip() if gateway_metrics.is_file() else ''
     tokens = {
         'metrics-jwt': token,
-        'litellm-token': env.get('LITELLM_METRICS_KEY') or gateway_token or env.get('LITELLM_MASTER_KEY', ''),
+        'litellm-token': env.get('LITELLM_METRICS_KEY') or gateway_token,
         'pipeline-token': env.get('PIPELINE_TOKEN', ''),
         'a2a-token': env.get('A2A_TOKEN', ''),
         'sandbox-token': env.get('SANDBOX_TOKEN', ''),
@@ -179,7 +179,7 @@ def compose_args(profile='observability', with_dependencies=False):
         raise ValueError('Docker CLI is unavailable. Start Docker Engine in WSL or Docker Desktop.')
     command = ['docker', 'compose', '--progress', 'quiet']
     if with_dependencies:
-        command += ['--env-file', str(ROOT / '.env'), '-f', str(ROOT / 'compose.yaml'), '-f', str(CORE_COMPOSE)]
+        command += ['--env-file', str(ROOT / '.env'), '-f', str(ROOT / 'docker-compose.models.yml'), '-f', str(CORE_COMPOSE)]
     return command + ['--env-file', str(ENV), '-f', str(COMPOSE), '--profile', profile]
 
 

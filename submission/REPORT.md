@@ -1,10 +1,11 @@
 # Báo cáo nhóm · Capstone Day 28 (Trợ lý dữ liệu nội bộ)
 
-> **Lưu ý**: File này đã điền sẵn phần thiết kế & mô tả kỹ thuật của vai **Agent** (Nguyễn Trung Duy — `2A202603387`). Các mục có `_(điền số đo thật)_` cần cập nhật bằng số đo thực tế khi cả nhóm tích hợp và chạy `make up` / `make test`.
+> Bản nháp gồm phần Agent và Cổng AI. Các phép đo tích hợp từng phần được ghi riêng. Nhóm cần bổ sung kết quả chạy toàn hệ thống khi thực hiện `make up` và `make test`.
 
 ---
 
 ## 1. Tổng quan
+- **Cổng AI** dùng LiteLLM v1.111.0 để định tuyến `llm` và `embed`, giới hạn chi phí theo dịch vụ và cung cấp một endpoint `/mcp`. Các alias `data`, `knowledge`, `actions` khớp với header do Agent gửi. Agent và MCP kiểm quyền người dùng độc lập.
 - **Kiến trúc tổng thể**: Hệ thống 22 container trên Docker Compose (project `vin-day28`, cổng host `127.0.0.1:28101–28116`), gồm 4 mặt phẳng: Dữ liệu, Agent, Quan sát, Hạ tầng.
 - **Khối Agent (`agent-api` + `sandbox-runner`)**:
   - `agent-api` (FastAPI + LangGraph + PostgresSaver trên DB `agent`): xử lý hội thoại `/chat`, duyệt người HITL `/chat/resume`, tra cứu thread `/threads/{id}`, gọi trực tiếp `/tools/call`, gọi MCP qua LiteLLM `/mcp` có chuyển tiếp JWT, đẩy metrics Prometheus và trace Langfuse (kèm W3C `traceparent`).
@@ -22,11 +23,15 @@
 ## 3. Bảng service (đo bằng `docker stats`)
 | Container | Trạng thái | RAM thực đo (`docker stats`) | Ghi chú |
 |---|---|---|---|
+| `vin-day28-litellm-1` | Healthy, Prometheus UP | 941,9 MiB / 2 GiB | [Tích hợp từng phần](../evidence/gateway-metrics.txt), Docker Desktop 8 CPU, 7,68 GiB |
 | `vin-day28-agent-api` | _(điền)_ | _(điền, limit 512m)_ | Port `127.0.0.1:28101` |
 | `vin-day28-sandbox-runner` | _(điền)_ | _(điền, limit 384m)_ | Mạng nội bộ `sandbox-net` |
 | _(các service khác của nhóm)_ | _(điền)_ | _(điền)_ | |
 
 ## 4. Kết quả kiểm thử (3 lần `make test`)
+
+Kiểm tra riêng ngày 15/12/2026 với Agent `1cc36cf` và ba MCP từ nhánh của Tiến `296a0a5`, dùng dữ liệu mẫu PostgreSQL của MCP. [Kết quả qua HTTP](../evidence/gateway-agent.txt) xác nhận 8 công cụ, analyst đọc được CRM và ERP, viewer đọc được CRM và nhận 403 khi đọc ERP. [Bài lab](../evidence/gateway-lab-duy.txt) dùng đầu nhận OTLP và mô hình giả lập. Các kiểm tra này được tách khỏi bảng 10 case toàn hệ thống.
+
 | Lần chạy | Thời điểm | Số case đạt | Thời gian chạy | Ghi chú / ID lần chạy |
 |---|---|---|---|---|
 | Lần 1 | _(điền)_ | _(.../10)_ | _(điền)_ | _(điền)_ |
@@ -57,6 +62,7 @@
   2. Trên Windows/macOS Docker Desktop chưa chạy được gVisor `runsc` nên phải dùng `runc` cứng hóa (dùng chung kernel host).
 
 ## 7. Quan sát (vai Observability + Agent điền)
+- Khi kiểm tra Cổng AI, nhóm dùng Grafana 13.2.4 và Prometheus 3.16.0 có sẵn trên máy. Dashboard nạp 20 panel. Truy vấn qua Grafana xác nhận LiteLLM, Agent, 3 MCP và Qdrant đều UP. Cần đo lại cả 10 target khi đủ dịch vụ.
 - `agent-api` xuất `day28_agent_chats_total{outcome}`, `day28_agent_chat_seconds`, `day28_agent_tool_denied_total{tool,role}`; `sandbox-runner` xuất `day28_sandbox_runs_total{outcome}`.
 - Trace Langfuse: mỗi lượt chat tạo 1 trace `agent-chat` (`session_id = <user>:<thread>`), có span `CHAT`, span `TOOL:<tên>`, và gắn W3C `traceparent` gửi sang LiteLLM; áp dụng `redact_secrets()` che khóa/token trước khi ghi log và trace.
 - Ảnh Grafana & Langfuse, kết quả kích hoạt alert SLO: _(chèn ảnh đã che thông tin nhạy cảm)_.
@@ -73,11 +79,12 @@
    - *Triệu chứng*: Chạy 2 test liên tiếp nạp `services/sandbox-runner/app.py` báo `ValueError: Duplicated timeseries in CollectorRegistry`.
    - *Nguyên nhân gốc*: `prometheus_client.Counter` đăng ký vào global `REGISTRY`; nạp lại module bằng `importlib` tạo bộ đếm trùng tên `day28_sandbox_runs_total`.
    - *Cách sửa*: Cache module theo đường dẫn file trong `tests/test_agent_block.py` để chỉ đăng ký collector một lần.
-3. _(Điền thêm lỗi thật từ các vai khác)_
-4. _(Điền)_
-5. _(Điền)_
+3. **Kiểm tra quyền MCP báo sai sau khi tạo khóa.** LiteLLM v1.111.0 trả ID quyền ở `/v2/key/info` nhưng không trả danh sách MCP trong kết quả này. Script chuyển sang đọc chi tiết ở `/key/info` trước khi đối chiếu quyền.
+4. **Prometheus nhận HTTP 401 ở `/metrics/`.** Khóa mô hình thiếu quyền đọc metrics. Gateway cấp khóa riêng, giới hạn đường dẫn, và script Quan sát đọc token đó khi tạo cấu hình scrape.
+5. **Header chuyển tiếp không khớp alias MCP.** Client Agent gửi `x-mcp-data-authorization` còn alias trước đây là `mcp_data`. Đã đổi alias gateway theo client của Duy và kiểm thử qua `/tools/call`.
 
 ## 10. Hạn chế chưa làm / chưa kiểm chứng
+- Lần thử chat qua OpenAI trả HTTP 401 với mã `account_deactivated`. Chưa xác nhận được chat, tool calling và chi phí thật của nhà cung cấp. Cần chạy lại `make gateway-verify` với tài khoản hoạt động.
 - Trên môi trường Windows/macOS chưa kiểm chứng được gVisor `runsc` thật (chỉ kiểm chứng `runc` cứng hóa).
 - _(Bổ sung các hạn chế khác nếu có sau khi chạy tích hợp cả nhóm)_
 
@@ -85,4 +92,5 @@
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
 | Nguyễn Trung Duy | 2A202603387 | Agent | Xây dựng `services/shared/auth.py` (JWT/RBAC/redaction), `services/sandbox-runner/`, `services/agent-api/` (LangGraph, Postgres checkpointer, HITL, idempotency, prompt an toàn, metrics/Langfuse), `docker-compose.agent.yml`, `tests/test_agent_block.py`, `docs/AGENT-BLOCK.md`. |
+| Phạm Nguyên Vũ | 2A202603436 | Cổng AI | LiteLLM, virtual key, hạn mức chi phí, kết nối Agent với MCP, metrics, OTLP và kiểm thử Gateway. |
 | _(thành viên khác)_ | _(điền)_ | _(điền)_ | _(điền)_ |

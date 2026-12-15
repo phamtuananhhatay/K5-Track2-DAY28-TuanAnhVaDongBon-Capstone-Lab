@@ -1,7 +1,9 @@
-# Shared prerequisites for local CP6 work; reuse the Gateway's postgres service.
+# Shared prerequisites for local CP6 work; reuse model-serving's postgres service.
 services:
   postgres:
     image: ${OBS_POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+    volumes:
+      - obs-postgres-data:/var/lib/postgresql/data
 
   minio:
     image: ${MINIO_IMAGE:-dappros/minio:RELEASE.2025-09-07T16-13-09Z}
@@ -47,3 +49,5 @@ networks:
 
 volumes:
   minio-data:
+  obs-postgres-data:
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_${OBS_POSTGRES_VOLUME:-pg_data}

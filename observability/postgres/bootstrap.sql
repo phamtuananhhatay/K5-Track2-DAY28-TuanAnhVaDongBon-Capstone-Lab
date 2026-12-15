@@ -2,6 +2,9 @@
 \getenv langfuse_password LANGFUSE_DB_PASSWORD
 \getenv agent_password AGENT_DB_PASSWORD
 
+SELECT 'CREATE DATABASE capstone OWNER postgres'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'capstone') \gexec
+
 SELECT format('CREATE ROLE langfuse LOGIN PASSWORD %L', :'langfuse_password')
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'langfuse') \gexec
 SELECT 'CREATE DATABASE langfuse OWNER langfuse'

@@ -1,0 +1,19 @@
+python infra/litellm/gateway.py lab
+OK agent-api -> llm, budget USD 1.00
+OK research-agent -> llm, budget USD 0.50
+OK pipeline -> embed, budget USD 0.10
+OK mcp-knowledge -> embed, budget USD 0.10
+2026-12-15T09:33:18.597704+00:00
+LAB: simulated upstreams
+OK invalid key rejected
+OK chat llm
+OK tool calling
+OK pipeline batch embeddings 2 x 384
+OK mcp-knowledge batch embeddings 2 x 384
+OK Prometheus /metrics/
+OK MCP tools/list 8
+OK MCP describe_dataset
+OK MCP tools/list 2
+OK research-agent MCP scope
+OK pipeline cannot use chat model
+OK OTLP received by simulated Langfuse endpoint

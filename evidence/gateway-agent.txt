@@ -1,0 +1,9 @@
+2026-12-15T09:29:53.058118+00:00 LIVE Agent + LiteLLM + MCP
+OK analyst login
+OK MCP tools/list 8
+OK MCP describe_dataset
+OK analyst read_crm
+OK analyst read_erp
+OK viewer login
+OK viewer read_crm
+OK viewer read_erp denied (403)

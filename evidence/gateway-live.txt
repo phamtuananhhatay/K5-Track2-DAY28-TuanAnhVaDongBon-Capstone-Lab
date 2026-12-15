@@ -1,0 +1,14 @@
+2026-12-15T09:43:28.830545+00:00
+LIVE: real upstreams
+OK invalid key rejected
+SKIP paid chat and tool calling (local-only)
+OK pipeline batch embeddings 2 x 384
+OK mcp-knowledge batch embeddings 2 x 384
+OK Prometheus /metrics/
+OK MCP tools/list 8
+OK MCP describe_dataset
+2026-12-15T09:44:05.741372+00:00 two distinct 384-dimensional vectors
+Seeded isolated Qdrant check collection
+2026-12-15T09:44:06.668745+00:00 Agent -> LiteLLM -> MCP Knowledge -> LiteLLM embed -> Qdrant
+analyst 2 document(s), correct role and ranking
+viewer 1 document(s), correct role and ranking

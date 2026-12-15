@@ -1,0 +1,8 @@
+2026-12-15T09:44:33.249218+00:00 Langfuse public API
+Trace count 12
+2026-12-15T09:44:08.821Z b86374ece95fa42c90ee198b1db04466 litellm-aembedding
+2026-12-15T09:44:08.762Z cf791cdbc1fb6da6b07c9cda9090e683 litellm-call_mcp_tool
+2026-12-15T09:44:08.552Z fcb7ff3438368b650a6019d63a235cac litellm-list_mcp_tools
+2026-12-15T09:44:08.194Z 05800630198ef6c367fd4239dbc764f3 litellm-aembedding
+2026-12-15T09:44:07.653Z 68f4c149d5ec2524fc34e38944101147 litellm-call_mcp_tool
+2026-12-15T09:44:07.218Z 05fdc15edaa6f9b857d6ae9b1266378e litellm-list_mcp_tools

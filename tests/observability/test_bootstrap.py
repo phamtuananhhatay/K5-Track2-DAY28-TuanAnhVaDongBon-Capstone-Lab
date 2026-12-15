@@ -23,7 +23,7 @@ class BootstrapTests(unittest.TestCase):
             self.assertIn(b'# team-owned settings', first)
             self.assertEqual(obs.read_env(path), {'PASSWORD': 'keep-this', 'EMPTY': 'filled', 'NEW': 'value'})
 
-    def test_scraper_uses_generated_gateway_key_before_master(self):
+    def test_scraper_uses_generated_gateway_key_without_exposing_master(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             token = root / '.work/gateway/prometheus.token'
@@ -45,3 +45,5 @@ class BootstrapTests(unittest.TestCase):
         env_paths = [command[index + 1] for index, argument in enumerate(command) if argument == '--env-file']
         self.assertEqual(env_paths, [str(ROOT / '.env'), str(ROOT / '.observability.env')])
         self.assertIn(str(ROOT / 'compose.observability-core.yaml'), command)
+        self.assertIn(str(ROOT / 'docker-compose.models.yml'), command)
+        self.assertNotIn(str(ROOT / 'compose.yaml'), command)

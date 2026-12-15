@@ -59,7 +59,7 @@ Hoặc `make obs-up-local PYTHON=python3`. Lệnh này:
 
 1. Bổ sung credential còn thiếu vào `.env` và `.observability.env`, giữ nguyên giá
    trị không rỗng. Có thể chạy riêng bước này bằng `python3 scripts/observability.py prepare`.
-2. Dùng Postgres của `compose.yaml`, bổ sung MinIO qua `compose.observability-core.yaml`.
+2. Dùng Postgres của `docker-compose.models.yml`, bổ sung MinIO qua `compose.observability-core.yaml`.
 3. Tạo DB/role `langfuse` và `agent`/`agent_state` nếu chưa có; không xóa DB hoặc đổi
    mật khẩu role đang tồn tại. Nếu role đã có, cần dùng mật khẩu đúng của hạ tầng đó.
 4. Tạo các bucket `lake`, `artifacts`, `langfuse` nếu chưa có, rồi bật 6 service quan sát.
@@ -75,7 +75,9 @@ binary upstream; xem [thông tin image](https://hub.docker.com/r/dappros/minio).
 Có thể thay `MINIO_IMAGE` bằng image S3-compatible đã kiểm chứng của nhóm. Biến
 `OBS_POSTGRES_IMAGE` cho phép dùng image Postgres 16/pgvector ghim phiên bản đã có;
 mặc định vẫn là `pgvector/pgvector:pg16`. Lần chạy cục bộ này chọn image đã cache
-`pgvector/pgvector:0.8.7-pg16` để tránh tải lại.
+`pgvector/pgvector:0.8.7-pg16` để tránh tải lại. `OBS_POSTGRES_VOLUME` mặc định
+`pg_data` khớp Compose model-serving. Lần chạy hiện tại giữ `postgres-data` từ
+cấu hình Gateway cũ; không đổi biến này khi đã có dữ liệu trong volume đó.
 
 Nếu nhóm đã có Postgres/MinIO đang chạy, điền các kết nối hiện có và dùng
 `up --full` như phần dưới, không cần tạo dependency mới. Không chạy đồng thời
@@ -135,7 +137,8 @@ Python tạm vẫn dùng `network_mode: none`.
   Chủ Agent/MCP cần cho phép danh tính này truy cập `/metrics`; token này chỉ dùng
   cho việc scrape trong cấu hình này.
 - `LITELLM_METRICS_KEY`: key được phép đọc metrics; nếu trống, tự dùng key được
-  Gateway cấp ở `.work/gateway/prometheus.token`, rồi mới fallback master key.
+  Gateway cấp ở `.work/gateway/prometheus.token`. Không dùng master key để scrape.
+  Chạy lại `obs-credentials` nếu Gateway cấp key sau khi Prometheus đã khởi động.
 - `PIPELINE_TOKEN`, `SANDBOX_TOKEN`, `A2A_TOKEN`, `QDRANT_API_KEY`: khớp với service.
 
 ```powershell
@@ -242,11 +245,12 @@ agent tạo trace `agent-chat`, session ID `<user>:<thread>` và span từng too
 người Gateway bật callback Langfuse tương ứng phiên bản LiteLLM. Cấu hình container
 không tự tạo được các span ứng dụng này.
 
-Khi có Compose chung, chạy cùng project và ghép file (ví dụ file nhóm là
-`compose.yaml`, `.env` đã được nhóm tạo):
+Base Compose hiện tại của nhóm là `docker-compose.models.yml`. Có thể kiểm tra
+cấu hình ghép với dependency và phần quan sát bằng lệnh sau; khởi động bằng
+`obs-up-local` để chỉ bật những service cần thiết:
 
 ```powershell
-docker compose --env-file .env --env-file .observability.env -f compose.yaml -f compose.observability.yaml --profile observability up -d
+docker compose --env-file .env --env-file .observability.env -f docker-compose.models.yml -f compose.observability-core.yaml -f compose.observability.yaml --profile observability config --quiet
 ```
 
 Các đường dẫn bind mount được tính từ thư mục gốc repo. Người tích hợp thêm

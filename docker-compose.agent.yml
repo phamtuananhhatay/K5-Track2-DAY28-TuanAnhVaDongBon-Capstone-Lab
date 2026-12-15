@@ -37,6 +37,9 @@ services:
     mem_limit: 512m
     ports:
       - "127.0.0.1:28101:8000"
+    env_file:
+      - path: ./.work/gateway/agent-api.env
+        required: false
     environment:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       ANALYST_PASSWORD: ${ANALYST_PASSWORD:?ANALYST_PASSWORD is required}
@@ -44,7 +47,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SANDBOX_TOKEN: ${SANDBOX_TOKEN:?SANDBOX_TOKEN is required}
       A2A_TOKEN: ${A2A_TOKEN:?A2A_TOKEN is required}
-      AGENT_LITELLM_API_KEY: ${AGENT_LITELLM_API_KEY:-${LITELLM_MASTER_KEY:-}}
+      AGENT_LITELLM_API_KEY: ${AGENT_LITELLM_API_KEY:-}
       LITELLM_BASE_URL: ${LITELLM_BASE_URL:-http://litellm:4000}
       LITELLM_MCP_URL: ${LITELLM_MCP_URL:-http://litellm:4000/mcp}
       AGENT_LLM_MODEL: ${AGENT_LLM_MODEL:-llm}

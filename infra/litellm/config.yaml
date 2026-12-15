@@ -27,12 +27,12 @@ litellm_settings:
   set_verbose: false
 
 mcp_servers:
-  mcp_data:
+  data:
     url: http://mcp-data:8000/mcp
     transport: http
-  mcp_knowledge:
+  knowledge:
     url: http://mcp-knowledge:8000/mcp
     transport: http
-  mcp_actions:
+  actions:
     url: http://mcp-actions:8000/mcp
     transport: http
