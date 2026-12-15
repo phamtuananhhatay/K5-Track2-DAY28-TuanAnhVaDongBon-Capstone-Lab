@@ -1,0 +1,13 @@
+{
+  "checked_at": "2026-12-15T17:17:48.062184+07:00",
+  "postgres_role_authentication": {
+    "langfuse": true,
+    "agent_state": true
+  },
+  "minio_buckets": [
+    "artifacts",
+    "lake",
+    "langfuse"
+  ],
+  "purpose": "Shared infrastructure readiness only; not full CP6 acceptance"
+}

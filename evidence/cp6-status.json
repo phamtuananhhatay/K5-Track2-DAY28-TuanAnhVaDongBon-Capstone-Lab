@@ -1,0 +1,98 @@
+{
+  "checked_at": "2026-12-15T17:19:24.005435+07:00",
+  "targets": [
+    {
+      "job": "agent-api",
+      "health": "down"
+    },
+    {
+      "job": "litellm",
+      "health": "down"
+    },
+    {
+      "job": "mcp-actions",
+      "health": "down"
+    },
+    {
+      "job": "mcp-data",
+      "health": "down"
+    },
+    {
+      "job": "mcp-knowledge",
+      "health": "down"
+    },
+    {
+      "job": "pipeline",
+      "health": "down"
+    },
+    {
+      "job": "prometheus",
+      "health": "up"
+    },
+    {
+      "job": "qdrant",
+      "health": "down"
+    },
+    {
+      "job": "research-agent",
+      "health": "down"
+    },
+    {
+      "job": "sandbox-runner",
+      "health": "down"
+    }
+  ],
+  "panels_with_data": [
+    "Targets UP (expected 10)",
+    "Target health by service",
+    "Firing alerts",
+    "Scrape duration",
+    "Scraped samples per service"
+  ],
+  "panels_without_data": [
+    "Agent availability - 1h",
+    "Chats by outcome",
+    "Agent vs LiteLLM p95 - 5m",
+    "LLM cumulative spend (USD)",
+    "LLM input tokens / second",
+    "LLM output tokens / second",
+    "Agent tool calls / second",
+    "Denied tools by role - 1h",
+    "Published Gold version",
+    "CDC delay",
+    "Time since last Gold publication (informational)",
+    "Bronze successful polls - 5m",
+    "Pipeline steps by result - 10m",
+    "Sandbox outcomes - 1h",
+    "A2A task outcomes - 1h"
+  ],
+  "alert_rule_count": 5,
+  "langfuse_health": false,
+  "agent_trace_with_tool_span": false,
+  "litellm_trace": false,
+  "pipeline_stop_restart_verified": false,
+  "cp6_complete": false,
+  "containers": [
+    {
+      "name": "vin-day28-minio-1",
+      "image": "dappros/minio:RELEASE.2025-09-07T16-13-09Z",
+      "status": "Up 4 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-postgres-1",
+      "image": "pgvector/pgvector:0.8.7-pg16",
+      "status": "Up 5 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-prometheus-1",
+      "image": "prom/prometheus:v3.5.0",
+      "status": "Up About an hour (healthy)"
+    },
+    {
+      "name": "vin-day28-grafana-1",
+      "image": "grafana/grafana:12.1.1",
+      "status": "Up About an hour (healthy)"
+    }
+  ],
+  "langfuse_error": "URLError"
+}
