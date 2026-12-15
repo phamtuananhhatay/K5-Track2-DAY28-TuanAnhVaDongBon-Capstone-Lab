@@ -1,0 +1,98 @@
+# Standalone Docker Compose for testing the 3 MCP servers independently.
+# Usage (from services/mcp/):
+#   JWT_SECRET=dev-secret-change-me-32-chars-long docker compose -f docker-compose.mcp.yml up --build
+
+services:
+  mcp-dev-postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: capstone
+      POSTGRES_USER: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./init-dev-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d capstone"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 512m
+
+  mcp-dev-qdrant:
+    image: qdrant/qdrant:v1.20.3
+    ports:
+      - "127.0.0.1:28107:6333"
+    mem_limit: 512m
+
+  mcp-data:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MCP_MODULE: mcp_data.app
+      MCP_PORT: "8000"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in env}
+      JWT_ISSUER: vin-day28
+      DATABASE_URL: postgresql://postgres@mcp-dev-postgres:5432/capstone
+      PIPELINE_URL: ${PIPELINE_URL:-http://pipeline:8000}
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN:-}
+    ports:
+      - "127.0.0.1:28112:8000"
+    depends_on:
+      mcp-dev-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 384m
+
+  mcp-knowledge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MCP_MODULE: mcp_knowledge.app
+      MCP_PORT: "8000"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in env}
+      JWT_ISSUER: vin-day28
+      QDRANT_URL: http://mcp-dev-qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      QDRANT_COLLECTION: docs
+      LITELLM_URL: ${LITELLM_URL:-http://litellm:4000}
+      LITELLM_API_KEY: ${LITELLM_API_KEY:-}
+      EMBED_MODEL: embed
+      EMBED_DIM: "384"
+    ports:
+      - "127.0.0.1:28113:8000"
+    depends_on:
+      - mcp-dev-qdrant
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 384m
+
+  mcp-actions:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MCP_MODULE: mcp_actions.app
+      MCP_PORT: "8000"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in env}
+      JWT_ISSUER: vin-day28
+      DATABASE_URL: postgresql://postgres@mcp-dev-postgres:5432/capstone
+    ports:
+      - "127.0.0.1:28114:8000"
+    depends_on:
+      mcp-dev-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 384m

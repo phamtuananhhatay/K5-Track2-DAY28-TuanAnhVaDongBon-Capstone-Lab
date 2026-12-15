@@ -1,0 +1,19 @@
+# Snippet cấu hình mcp_servers trong litellm_config.yaml của nhóm
+# Chuyển tiếp JWT người dùng qua header x-mcp-<server>-authorization tới từng MCP server.
+
+mcp_servers:
+  mcp_data:
+    url: "http://mcp-data:8000/mcp"
+    transport: "http"
+    extra_headers:
+      - "x-mcp-data-authorization"
+  mcp_knowledge:
+    url: "http://mcp-knowledge:8000/mcp"
+    transport: "http"
+    extra_headers:
+      - "x-mcp-knowledge-authorization"
+  mcp_actions:
+    url: "http://mcp-actions:8000/mcp"
+    transport: "http"
+    extra_headers:
+      - "x-mcp-actions-authorization"

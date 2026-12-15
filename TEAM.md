@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | Nguyễn Trung Duy | 2A202603387 | duy321111 | Agent | _(điền)_ |
 | Trần Thị Lý | 2A202603404 | lytrann236 | Platform | Gateway/Tools |
+| Trần Việt Tiến | 2A202603394 | @TranVietTien | Gateway/Tools (MCP: mcp-data, mcp-knowledge, mcp-actions, JWT/RBAC) | _(bổ sung sau)_ |
 
 Vai gợi ý (nhóm 3 người gộp bớt, nhóm 6 người tách riêng):
 - **Platform**: compose, mạng, volume, healthcheck, `make up`, secret/env.
