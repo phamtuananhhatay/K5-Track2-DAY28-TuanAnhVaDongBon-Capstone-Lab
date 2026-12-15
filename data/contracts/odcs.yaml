@@ -1,0 +1,183 @@
+apiVersion: v3.0.0
+kind: DataContract
+id: vin-day28-silver-contract
+version: "1.0.0"
+status: active
+name: Capstone Day 28 Silver & Documents Data Contract
+description: >
+  Each SQL check runs in DuckDB over Silver views and returns the number of
+  violating rows (0 = pass, >0 = violation -> HTTP 422 + quarantine + block Gold publish).
+
+datasets:
+  cdc_silver:
+    description: Silver tables derived from Postgres CRM/ERP CDC events
+    checks:
+      # --- crm.accounts (8 checks) ---
+      - id: accounts_not_empty
+        table: accounts
+        description: Table silver/accounts must not be empty
+        sql: "SELECT CASE WHEN COUNT(*) = 0 THEN 1 ELSE 0 END FROM accounts"
+
+      - id: accounts_id_unique
+        table: accounts
+        description: Account IDs must be unique
+        sql: "SELECT COUNT(*) - COUNT(DISTINCT id) FROM accounts"
+        sample_sql: "SELECT id, COUNT(*) AS cnt FROM accounts GROUP BY id HAVING COUNT(*) > 1 LIMIT 20"
+
+      - id: accounts_id_format
+        table: accounts
+        description: Account IDs must match C-<digits>
+        sql: "SELECT COUNT(*) FROM accounts WHERE id IS NULL OR NOT regexp_matches(id, '^C-[0-9]+$')"
+        sample_sql: "SELECT * FROM accounts WHERE id IS NULL OR NOT regexp_matches(id, '^C-[0-9]+$') LIMIT 20"
+
+      - id: accounts_non_empty_strings
+        table: accounts
+        description: display_name and region must be non-empty strings
+        sql: "SELECT COUNT(*) FROM accounts WHERE display_name IS NULL OR trim(display_name) = '' OR region IS NULL OR trim(region) = ''"
+        sample_sql: "SELECT * FROM accounts WHERE display_name IS NULL OR trim(display_name) = '' OR region IS NULL OR trim(region) = '' LIMIT 20"
+
+      - id: accounts_valid_segment
+        table: accounts
+        description: segment must be in (sme, mid, enterprise)
+        sql: "SELECT COUNT(*) FROM accounts WHERE segment IS NULL OR segment NOT IN ('sme', 'mid', 'enterprise')"
+        sample_sql: "SELECT * FROM accounts WHERE segment IS NULL OR segment NOT IN ('sme', 'mid', 'enterprise') LIMIT 20"
+
+      - id: accounts_valid_status
+        table: accounts
+        description: status must be in (active, paused, pending)
+        sql: "SELECT COUNT(*) FROM accounts WHERE status IS NULL OR status NOT IN ('active', 'paused', 'pending')"
+        sample_sql: "SELECT * FROM accounts WHERE status IS NULL OR status NOT IN ('active', 'paused', 'pending') LIMIT 20"
+
+      - id: accounts_credit_non_negative
+        table: accounts
+        description: credit_vnd must be >= 0
+        sql: "SELECT COUNT(*) FROM accounts WHERE credit_vnd IS NULL OR credit_vnd < 0"
+        sample_sql: "SELECT * FROM accounts WHERE credit_vnd IS NULL OR credit_vnd < 0 LIMIT 20"
+
+      - id: accounts_credit_segment_cap
+        table: accounts
+        description: credit_vnd must not exceed segment cap (sme<=400M, mid<=2B, enterprise<=10B)
+        sql: >
+          SELECT COUNT(*) FROM accounts
+          WHERE (segment = 'sme' AND credit_vnd > 400000000)
+             OR (segment = 'mid' AND credit_vnd > 2000000000)
+             OR (segment = 'enterprise' AND credit_vnd > 10000000000)
+        sample_sql: >
+          SELECT id, display_name, segment, credit_vnd FROM accounts
+          WHERE (segment = 'sme' AND credit_vnd > 400000000)
+             OR (segment = 'mid' AND credit_vnd > 2000000000)
+             OR (segment = 'enterprise' AND credit_vnd > 10000000000)
+          LIMIT 20
+
+      # --- erp.orders (6 checks) ---
+      - id: orders_not_empty
+        table: orders
+        description: Table silver/orders must not be empty
+        sql: "SELECT CASE WHEN COUNT(*) = 0 THEN 1 ELSE 0 END FROM orders"
+
+      - id: orders_id_unique
+        table: orders
+        description: Order IDs must be unique
+        sql: "SELECT COUNT(*) - COUNT(DISTINCT id) FROM orders"
+        sample_sql: "SELECT id, COUNT(*) AS cnt FROM orders GROUP BY id HAVING COUNT(*) > 1 LIMIT 20"
+
+      - id: orders_id_format
+        table: orders
+        description: Order IDs must match O-<digits>
+        sql: "SELECT COUNT(*) FROM orders WHERE id IS NULL OR NOT regexp_matches(id, '^O-[0-9]+$')"
+        sample_sql: "SELECT * FROM orders WHERE id IS NULL OR NOT regexp_matches(id, '^O-[0-9]+$') LIMIT 20"
+
+      - id: orders_valid_status
+        table: orders
+        description: Order status must be in (draft, confirmed, paid)
+        sql: "SELECT COUNT(*) FROM orders WHERE status IS NULL OR status NOT IN ('draft', 'confirmed', 'paid')"
+        sample_sql: "SELECT * FROM orders WHERE status IS NULL OR status NOT IN ('draft', 'confirmed', 'paid') LIMIT 20"
+
+      - id: orders_amount_non_negative
+        table: orders
+        description: Order amount_vnd must be >= 0
+        sql: "SELECT COUNT(*) FROM orders WHERE amount_vnd IS NULL OR amount_vnd < 0"
+        sample_sql: "SELECT * FROM orders WHERE amount_vnd IS NULL OR amount_vnd < 0 LIMIT 20"
+
+      - id: orders_fk_account_exists
+        table: orders
+        description: Every order account_id must exist in silver/accounts
+        sql: "SELECT COUNT(*) FROM orders WHERE account_id IS NULL OR account_id NOT IN (SELECT id FROM accounts)"
+        sample_sql: "SELECT * FROM orders WHERE account_id IS NULL OR account_id NOT IN (SELECT id FROM accounts) LIMIT 20"
+
+      # --- erp.credit_requests (6 checks) ---
+      - id: credit_requests_id_unique
+        table: credit_requests
+        description: Credit request IDs must be unique
+        sql: "SELECT COUNT(*) - COUNT(DISTINCT id) FROM credit_requests"
+        sample_sql: "SELECT id, COUNT(*) AS cnt FROM credit_requests GROUP BY id HAVING COUNT(*) > 1 LIMIT 20"
+
+      - id: credit_requests_id_format
+        table: credit_requests
+        description: Credit request IDs must match R-<digits>
+        sql: "SELECT COUNT(*) FROM credit_requests WHERE id IS NULL OR NOT regexp_matches(id, '^R-[0-9]+$')"
+        sample_sql: "SELECT * FROM credit_requests WHERE id IS NULL OR NOT regexp_matches(id, '^R-[0-9]+$') LIMIT 20"
+
+      - id: credit_requests_valid_status
+        table: credit_requests
+        description: Credit request status must be in (submitted, approved, rejected)
+        sql: "SELECT COUNT(*) FROM credit_requests WHERE status IS NULL OR status NOT IN ('submitted', 'approved', 'rejected')"
+        sample_sql: "SELECT * FROM credit_requests WHERE status IS NULL OR status NOT IN ('submitted', 'approved', 'rejected') LIMIT 20"
+
+      - id: credit_requests_amount_positive
+        table: credit_requests
+        description: requested_vnd must be > 0
+        sql: "SELECT COUNT(*) FROM credit_requests WHERE requested_vnd IS NULL OR requested_vnd <= 0"
+        sample_sql: "SELECT * FROM credit_requests WHERE requested_vnd IS NULL OR requested_vnd <= 0 LIMIT 20"
+
+      - id: credit_requests_idempotency_unique
+        table: credit_requests
+        description: idempotency_key must be non-empty and unique
+        sql: >
+          SELECT (SELECT COUNT(*) FROM credit_requests WHERE idempotency_key IS NULL OR trim(idempotency_key) = '')
+               + (SELECT COUNT(*) - COUNT(DISTINCT idempotency_key) FROM credit_requests)
+        sample_sql: "SELECT idempotency_key, COUNT(*) AS cnt FROM credit_requests GROUP BY idempotency_key HAVING COUNT(*) > 1 LIMIT 20"
+
+      - id: credit_requests_fk_account_exists
+        table: credit_requests
+        description: Every credit request account_id must exist in silver/accounts
+        sql: "SELECT COUNT(*) FROM credit_requests WHERE account_id IS NULL OR account_id NOT IN (SELECT id FROM accounts)"
+        sample_sql: "SELECT * FROM credit_requests WHERE account_id IS NULL OR account_id NOT IN (SELECT id FROM accounts) LIMIT 20"
+
+  documents_silver:
+    description: Silver policy documents to be embedded into Qdrant
+    checks:
+      - id: docs_not_empty
+        table: documents
+        description: Table silver/documents must not be empty
+        sql: "SELECT CASE WHEN COUNT(*) = 0 THEN 1 ELSE 0 END FROM documents"
+
+      - id: docs_id_unique
+        table: documents
+        description: Document IDs must be unique
+        sql: "SELECT COUNT(*) - COUNT(DISTINCT id) FROM documents"
+        sample_sql: "SELECT id, COUNT(*) AS cnt FROM documents GROUP BY id HAVING COUNT(*) > 1 LIMIT 20"
+
+      - id: docs_id_format
+        table: documents
+        description: Document ID must match DOC-<GROUP>-<NN>
+        sql: "SELECT COUNT(*) FROM documents WHERE id IS NULL OR NOT regexp_matches(id, '^DOC-[A-Z0-9]+-[0-9]+$')"
+        sample_sql: "SELECT id, title FROM documents WHERE id IS NULL OR NOT regexp_matches(id, '^DOC-[A-Z0-9]+-[0-9]+$') LIMIT 20"
+
+      - id: docs_required_text_fields
+        table: documents
+        description: title and content must be non-empty
+        sql: "SELECT COUNT(*) FROM documents WHERE title IS NULL OR trim(title) = '' OR content IS NULL OR trim(content) = ''"
+        sample_sql: "SELECT id, title FROM documents WHERE title IS NULL OR trim(title) = '' OR content IS NULL OR trim(content) = '' LIMIT 20"
+
+      - id: docs_valid_min_role
+        table: documents
+        description: min_role must be in (viewer, analyst, admin)
+        sql: "SELECT COUNT(*) FROM documents WHERE min_role IS NULL OR min_role NOT IN ('viewer', 'analyst', 'admin')"
+        sample_sql: "SELECT id, min_role FROM documents WHERE min_role IS NULL OR min_role NOT IN ('viewer', 'analyst', 'admin') LIMIT 20"
+
+      - id: docs_valid_category
+        table: documents
+        description: category must be in (credit, order, data, ops, privacy, agent, vendor)
+        sql: "SELECT COUNT(*) FROM documents WHERE category IS NULL OR category NOT IN ('credit', 'order', 'data', 'ops', 'privacy', 'agent', 'vendor')"
+        sample_sql: "SELECT id, category FROM documents WHERE category IS NULL OR category NOT IN ('credit', 'order', 'data', 'ops', 'privacy', 'agent', 'vendor') LIMIT 20"

@@ -1,0 +1,10 @@
+﻿NAME                            CPU %     MEM USAGE / LIMIT    MEM %
+vin-day28-airflow-webserver-1   100.00%   48.64MiB / 1.5GiB    3.17%
+vin-day28-airflow-scheduler-1   2.05%     670.6MiB / 1GiB      65.49%
+vin-day28-embed-dev-1           0.20%     694MiB / 1GiB        67.78%
+vin-day28-connect-1             4.19%     559.2MiB / 1GiB      54.61%
+vin-day28-pipeline-1            0.16%     171.4MiB / 1GiB      16.74%
+vin-day28-kafka-1               1.80%     459.8MiB / 1GiB      44.90%
+vin-day28-postgres-1            0.82%     62.49MiB / 768MiB    8.14%
+vin-day28-qdrant-1              0.23%     86.6MiB / 512MiB     16.91%
+vin-day28-minio-1               0.04%     54.02MiB / 512MiB    10.55%

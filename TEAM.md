@@ -6,6 +6,7 @@
 | Trần Thị Lý | 2A202603404 | lytrann236 | Platform | Gateway/Tools |
 | Trần Việt Tiến | 2A202603394 | @TranVietTien | Gateway/Tools (MCP: mcp-data, mcp-knowledge, mcp-actions, JWT/RBAC) | _(bổ sung sau)_ |
 | Phạm Nguyên Vũ | 2A202603436 | phamvu65 | Cổng AI (LiteLLM) | Tích hợp Agent, MCP và Quan sát |
+| Vũ Đức Tâm | 2A202603522 | tam20022004 | Data | _(điền)_ |
 
 Vai gợi ý (nhóm 3 người gộp bớt, nhóm 6 người tách riêng):
 - **Platform**: compose, mạng, volume, healthcheck, `make up`, secret/env.
