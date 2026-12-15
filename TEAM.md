@@ -2,7 +2,7 @@
 
 | Họ tên | MSSV | GitHub | Vai chính | Vai phụ |
 |---|---|---|---|---|
-| _(điền)_ | | | | |
+| Trần Việt Tiến | 2A202603394 | @TranVietTien | Gateway/Tools (MCP: mcp-data, mcp-knowledge, mcp-actions, JWT/RBAC) | _(bổ sung sau)_ |
 
 Vai gợi ý (nhóm 3 người gộp bớt, nhóm 6 người tách riêng):
 - **Platform**: compose, mạng, volume, healthcheck, `make up`, secret/env.
