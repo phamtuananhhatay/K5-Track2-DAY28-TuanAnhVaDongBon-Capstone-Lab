@@ -6,12 +6,12 @@ name: vin-day28
 
 networks:
   core-net:
-    name: vin-day28-core-net
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_core-net
   models:
-    name: vin-day28-models
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_models
     internal: true
   obs-net:
-    name: vin-day28-obs-net
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_obs-net
 
 volumes:
   pg-data:
@@ -284,14 +284,14 @@ services:
       QDRANT_API_KEY: ${QDRANT_API_KEY}
       QDRANT_COLLECTION: docs
     ports:
-      - "127.0.0.1:28116:28116"
+      - "127.0.0.1:28116:8000"
     volumes:
       - ./data:/app/data:ro
     networks:
       - core-net
       - obs-net
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:28116/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
       interval: 10s
       timeout: 5s
       retries: 15
@@ -345,7 +345,7 @@ services:
       AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_WEBSERVER_SECRET}
       AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth
       AIRFLOW__WEBSERVER__WORKERS: "2"
-      PIPELINE_URL: http://pipeline:28116
+      PIPELINE_URL: http://pipeline:8000
       PIPELINE_TOKEN: ${PIPELINE_TOKEN}
     command: ["airflow", "webserver"]
     ports:
@@ -378,7 +378,7 @@ services:
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
       AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_WEBSERVER_SECRET}
       AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "15"
-      PIPELINE_URL: http://pipeline:28116
+      PIPELINE_URL: http://pipeline:8000
       PIPELINE_TOKEN: ${PIPELINE_TOKEN}
     command: ["airflow", "scheduler"]
     volumes:

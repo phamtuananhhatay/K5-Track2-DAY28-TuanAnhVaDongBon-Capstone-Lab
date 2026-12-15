@@ -15,6 +15,6 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY services/pipeline/app /app/app
 
-EXPOSE 28116
+EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "28116"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

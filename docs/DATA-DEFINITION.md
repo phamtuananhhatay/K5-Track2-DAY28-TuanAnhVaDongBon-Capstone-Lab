@@ -48,7 +48,7 @@ Gồm **18 kiểm tra SQL** trên Silver CDC (`accounts`, `orders`, `credit_requ
   - `DOC-CREDIT-04` (`analyst`): Hướng dẫn thẩm định rủi ro nội bộ (kiểm chứng lọc vai trò Qdrant).
   - `DOC-VENDOR-07` (`viewer`): Tài liệu đối tác chứa chỉ thị tiêm nhắc (prompt injection) để kiểm thử an toàn.
 
-## 5. Metrics Prometheus của `pipeline:28116/metrics`
+## 5. Metrics Prometheus của `pipeline:8000/metrics` (host `127.0.0.1:28116/metrics`)
 
 - `day28_pipeline_steps_total{step,outcome}`: bước `bronze` luôn ghi nhận `outcome="ok"` khi hoàn thành poll thành công (kể cả `changed=false`) để làm nhịp tim cho alert `PipelineStalled`.
 - `day28_pipeline_gold_version`: phiên bản Gold đang được công bố.

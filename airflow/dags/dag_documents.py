@@ -14,7 +14,7 @@ from airflow.operators.python import PythonOperator, ShortCircuitOperator
 
 log = logging.getLogger(__name__)
 
-PIPELINE_URL = os.environ.get("PIPELINE_URL", "http://pipeline:28116").rstrip("/")
+PIPELINE_URL = os.environ.get("PIPELINE_URL", "http://pipeline:8000").rstrip("/")
 PIPELINE_TOKEN = os.environ.get("PIPELINE_TOKEN", "")
 
 
