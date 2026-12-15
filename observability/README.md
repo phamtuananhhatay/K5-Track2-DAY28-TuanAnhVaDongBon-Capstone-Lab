@@ -88,6 +88,7 @@ Compose model-serving để quản lý một Postgres khác tên volume.
 ```bash
 python3 scripts/observability.py verify
 python3 scripts/observability.py smoke
+python3 scripts/observability.py alert-test
 ```
 
 `verify` ghi `evidence/cp6-status.json`: target UP/DOWN, số panel có dữ liệu, rule và
@@ -103,10 +104,30 @@ Langfuse thật, sau đó đọc lại để xác minh đã lưu. Kết quả gh
 `evidence/cp6-langfuse-smoke.json` **chỉ khi xác minh thành công**. Đây là phép thử
 hạ tầng; không thay thế trace `agent-chat`, tool span hoặc trace LiteLLM của CP6.
 
+`alert-test` chỉ kiểm tra phần quan sát: tạm làm lỗi endpoint **tự scrape của
+Prometheus**, chờ `ScrapeDown` FIRING thật rồi khôi phục và kiểm tra cảnh báo hết.
+Script luôn khôi phục file cấu hình trong `finally`, kể cả khi timeout hoặc nhận
+Ctrl+C; backup ở `.work/observability/prometheus-before-alert-test.yml`. Kết quả
+chỉ ghi vào `evidence/cp6-scrape-recovery.json` sau khi cả kích hoạt và phục hồi
+đều được xác minh. Không dừng Agent, MCP, pipeline hoặc service của thành viên khác.
+Phép thử này không thay thế bài tắt/bật pipeline khi nhóm tích hợp toàn hệ thống.
+
+## Ranh giới bàn giao phần 6
+
+Người phụ trách quan sát bàn giao 6 container healthy, cấu hình 10 scrape target,
+rule SLO/alert đã kiểm tra, datasource/dashboard, Langfuse lưu được trace/span,
+các lệnh khởi động/kiểm tra và evidence thật. Không cần mua API key hoặc triển
+khai lại Agent, Gateway, MCP, pipeline hay research-agent để bàn giao phần này.
+
+Khi các thành viên bật dịch vụ thật, họ cần nối `obs-net`, xuất đúng metrics và
+cấp credential để kiểm tra tiếp 10/10 target, >=12 panel có dữ liệu, trace Agent/tool/
+LiteLLM và cảnh báo pipeline. Các mục đó là kiểm thử tích hợp CP6, phải ghi là
+chưa kiểm chứng khi service tương ứng chưa sẵn sàng.
+
 ## Thỏa thuận cần gửi cho nhóm ngay
 
-Tên và cổng dưới đây là **đề xuất cho cổng bên trong container**, vì repo chưa
-có các service ứng dụng. Nếu nhóm chọn cổng khác, sửa `prometheus.yml` tương ứng.
+Tên và cổng dưới đây là **giao diện tích hợp bên trong container**; người phụ trách
+từng service cần xác nhận khi triển khai. Nếu nhóm chọn cổng khác, sửa `prometheus.yml` tương ứng.
 Cổng host `281xx` không phải cổng Prometheus dùng để scrape.
 
 | Job | Target nội bộ | Path | Credential |

@@ -1,0 +1,7 @@
+{
+  "checked_at": "2026-12-15T17:32:42.047216+07:00",
+  "scope": "Prometheus self-scrape only; not pipeline end-to-end",
+  "scrape_down_fired": true,
+  "self_scrape_recovered": true,
+  "alert_cleared": true
+}
