@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-15T17:19:24.005435+07:00",
+  "checked_at": "2026-12-15T17:25:50.627265+07:00",
   "targets": [
     {
       "job": "agent-api",
@@ -67,21 +67,41 @@
     "A2A task outcomes - 1h"
   ],
   "alert_rule_count": 5,
-  "langfuse_health": false,
+  "langfuse_health": true,
   "agent_trace_with_tool_span": false,
   "litellm_trace": false,
   "pipeline_stop_restart_verified": false,
   "cp6_complete": false,
   "containers": [
     {
-      "name": "vin-day28-minio-1",
-      "image": "dappros/minio:RELEASE.2025-09-07T16-13-09Z",
-      "status": "Up 4 minutes (healthy)"
+      "name": "vin-day28-langfuse-worker-1",
+      "image": "langfuse/langfuse-worker:3.227.1",
+      "status": "Up About a minute (healthy)"
     },
     {
       "name": "vin-day28-postgres-1",
       "image": "pgvector/pgvector:0.8.7-pg16",
-      "status": "Up 5 minutes (healthy)"
+      "status": "Up About a minute (healthy)"
+    },
+    {
+      "name": "vin-day28-langfuse-web-1",
+      "image": "langfuse/langfuse:3.227.1",
+      "status": "Up 2 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-redis-1",
+      "image": "redis:7.2.11-alpine",
+      "status": "Up 3 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-clickhouse-1",
+      "image": "clickhouse/clickhouse-server:25.8.33.6-alpine",
+      "status": "Up 3 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-minio-1",
+      "image": "dappros/minio:RELEASE.2025-09-07T16-13-09Z",
+      "status": "Up 10 minutes (healthy)"
     },
     {
       "name": "vin-day28-prometheus-1",
@@ -93,6 +113,5 @@
       "image": "grafana/grafana:12.1.1",
       "status": "Up About an hour (healthy)"
     }
-  ],
-  "langfuse_error": "URLError"
+  ]
 }
