@@ -6,7 +6,7 @@ groups:
         expr: sum(increase(day28_agent_chats_total{job="agent-api"}[1h]))
       - record: day28:agent_availability:ratio1h
         expr: |
-          ((sum(increase(day28_agent_chats_total{job="agent-api",outcome="ok"}[1h]))
+          ((sum(increase(day28_agent_chats_total{job="agent-api",outcome=~"ok|approval_required"}[1h]))
             or (0 * day28:agent_chats:increase1h))
           / day28:agent_chats:increase1h)
           and (day28:agent_chats:increase1h > 0)

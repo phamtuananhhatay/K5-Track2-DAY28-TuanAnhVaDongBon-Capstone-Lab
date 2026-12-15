@@ -2,6 +2,24 @@ rule_files:
   - ../../observability/prometheus/rules/slo.yaml
 evaluation_interval: 10s
 tests:
+  - name: legacy approval-required turns count as successful handling
+    interval: 1m
+    input_series:
+      - series: 'day28_agent_chats_total{job="agent-api",outcome="ok"}'
+        values: 0+5x20
+      - series: 'day28_agent_chats_total{job="agent-api",outcome="approval_required"}'
+        values: 0+5x20
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AgentAvailabilityLow
+        exp_alerts: []
+    promql_expr_test:
+      - expr: day28:agent_availability:ratio1h
+        eval_time: 10m
+        exp_samples:
+          - labels: '{__name__="day28:agent_availability:ratio1h"}'
+            value: 1
+
   - name: idle system with successful no-change bronze polls stays healthy
     interval: 1m
     input_series:
