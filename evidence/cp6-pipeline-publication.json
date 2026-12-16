@@ -1,0 +1,13 @@
+{
+  "checked_at": "2026-12-16T20:42:01.623971+07:00",
+  "publication": {
+    "gold_version": 0,
+    "region_summary_version": 0,
+    "published_at": "2026-12-16T12:50:29.904082Z",
+    "published_ts": 1797425429.904082,
+    "cdc_delay_seconds": 229.716,
+    "row_count": 200,
+    "airflow_run_id": "cp6-live-evidence",
+    "confirmed_total_definition": "SUM(amount_vnd) WHERE status IN ('confirmed', 'paid')"
+  }
+}

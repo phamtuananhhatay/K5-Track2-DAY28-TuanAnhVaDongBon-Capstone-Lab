@@ -1,0 +1,27 @@
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.164s
+
+OK
+Scrape credential files updated; secret values hidden.
+Waiting for team credentials: metrics-jwt, pipeline-token, a2a-token, sandbox-token, qdrant-api-key
+Scrape credential files updated; secret values hidden.
+Waiting for team credentials: metrics-jwt, pipeline-token, a2a-token, sandbox-token, qdrant-api-key
+Checking observability/prometheus/rules/slo.yaml
+  SUCCESS: 8 rules found
+
+  SUCCESS
+
+Checking D:\vinuni\GD2-Track2-Day28-PhamTuanAnh-2A202603503-Capstone-Lab\.work\observability\validation\prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: D:\vinuni\GD2-Track2-Day28-PhamTuanAnh-2A202603503-Capstone-Lab\.work\observability\validation\prometheus.yml is valid prometheus config file syntax
+
+Checking D:\vinuni\GD2-Track2-Day28-PhamTuanAnh-2A202603503-Capstone-Lab\observability\prometheus\rules\slo.yaml
+  SUCCESS: 8 rules found
+
+Checking D:\vinuni\GD2-Track2-Day28-PhamTuanAnh-2A202603503-Capstone-Lab\.work\observability\validation\dashboard-queries.yaml
+  SUCCESS: 21 rules found
+
+Parsed 7 YAML files and Grafana dashboard (20 panels).
+Docker Compose configuration valid for both profiles.
+Container startup and live CP6 metrics/traces are not verified by these configuration checks.

@@ -1,61 +1,71 @@
 {
-  "checked_at": "2026-12-15T17:35:13.854087+07:00",
+  "checked_at": "2026-12-16T20:40:35.998152+07:00",
   "targets": [
     {
       "job": "agent-api",
-      "health": "down"
+      "health": "up",
+      "endpoint": "http://agent-api:8000/metrics",
+      "last_scrape": "2026-12-16T13:40:28.34135873Z"
     },
     {
       "job": "litellm",
-      "health": "down"
+      "health": "down",
+      "endpoint": "http://litellm:4000/metrics/",
+      "last_scrape": "2026-12-16T13:40:34.663945711Z"
     },
     {
       "job": "mcp-actions",
-      "health": "down"
+      "health": "up",
+      "endpoint": "http://mcp-actions:8000/metrics",
+      "last_scrape": "2026-12-16T13:40:35.315163394Z"
     },
     {
       "job": "mcp-data",
-      "health": "down"
+      "health": "up",
+      "endpoint": "http://mcp-data:8000/metrics",
+      "last_scrape": "2026-12-16T13:40:28.711722846Z"
     },
     {
       "job": "mcp-knowledge",
-      "health": "down"
+      "health": "up",
+      "endpoint": "http://mcp-knowledge:8000/metrics",
+      "last_scrape": "2026-12-16T13:40:31.732156568Z"
     },
     {
       "job": "pipeline",
-      "health": "down"
+      "health": "up",
+      "endpoint": "http://pipeline:8000/metrics",
+      "last_scrape": "2026-12-16T13:40:29.410806129Z"
     },
     {
       "job": "prometheus",
-      "health": "up"
+      "health": "up",
+      "endpoint": "http://localhost:9090/metrics",
+      "last_scrape": "2026-12-16T13:40:34.989953042Z"
     },
     {
       "job": "qdrant",
-      "health": "down"
+      "health": "up",
+      "endpoint": "http://qdrant:6333/metrics",
+      "last_scrape": "2026-12-16T13:40:29.7777393Z"
     },
     {
       "job": "research-agent",
-      "health": "down"
+      "health": "down",
+      "endpoint": "http://research-agent:8000/metrics",
+      "last_scrape": "2026-12-16T13:40:34.232171502Z"
     },
     {
       "job": "sandbox-runner",
-      "health": "down"
+      "health": "up",
+      "endpoint": "http://sandbox-runner:8000/metrics",
+      "last_scrape": "2026-12-16T13:40:26.691226053Z"
     }
   ],
   "panels_with_data": [
     "Targets UP (expected 10)",
     "Target health by service",
-    "Firing alerts",
-    "Scrape duration",
-    "Scraped samples per service"
-  ],
-  "panels_without_data": [
-    "Agent availability - 1h",
     "Chats by outcome",
-    "Agent vs LiteLLM p95 - 5m",
-    "LLM cumulative spend (USD)",
-    "LLM input tokens / second",
-    "LLM output tokens / second",
     "Agent tool calls / second",
     "Denied tools by role - 1h",
     "Published Gold version",
@@ -64,54 +74,121 @@
     "Bronze successful polls - 5m",
     "Pipeline steps by result - 10m",
     "Sandbox outcomes - 1h",
+    "Firing alerts",
+    "Scrape duration",
+    "Scraped samples per service"
+  ],
+  "panels_without_data": [
+    "Agent availability - 1h",
+    "Agent vs LiteLLM p95 - 5m",
+    "LLM cumulative spend (USD)",
+    "LLM input tokens / second",
+    "LLM output tokens / second",
     "A2A task outcomes - 1h"
   ],
   "alert_rule_count": 5,
   "langfuse_health": true,
+  "grafana_dashboard_verified": true,
   "agent_trace_with_tool_span": false,
   "litellm_trace": false,
-  "pipeline_stop_restart_verified": false,
+  "pipeline_stop_restart_verified": true,
   "cp6_complete": false,
   "containers": [
     {
+      "name": "vin-day28-airflow-scheduler-1",
+      "image": "apache/airflow:2.11.1-python3.11",
+      "status": "Up 50 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-agent-api",
+      "image": "vin-day28-agent-api",
+      "status": "Up 51 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-mcp-actions-1",
+      "image": "vin-day28-mcp",
+      "status": "Up 51 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-mcp-knowledge-1",
+      "image": "vin-day28-mcp",
+      "status": "Up 51 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-mcp-data-1",
+      "image": "vin-day28-mcp",
+      "status": "Up 51 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-sandbox-runner",
+      "image": "vin-day28-sandbox-runner",
+      "status": "Up 51 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-litellm-1",
+      "image": "ghcr.io/berriai/litellm:v1.111.0",
+      "status": "Up 53 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-connect-1",
+      "image": "quay.io/debezium/connect:3.2.0.Final",
+      "status": "Up 55 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-pipeline-1",
+      "image": "vin-day28-pipeline",
+      "status": "Up 34 minutes (healthy)"
+    },
+    {
+      "name": "vin-day28-qdrant-1",
+      "image": "qdrant/qdrant:v1.20.3",
+      "status": "Up 57 minutes"
+    },
+    {
+      "name": "vin-day28-kafka-1",
+      "image": "apache/kafka:3.9.1",
+      "status": "Up 57 minutes (healthy)"
+    },
+    {
       "name": "vin-day28-postgres-1",
       "image": "pgvector/pgvector:0.8.7-pg16",
-      "status": "Up 5 minutes (healthy)"
+      "status": "Up About an hour (healthy)"
     },
     {
       "name": "vin-day28-langfuse-worker-1",
       "image": "langfuse/langfuse-worker:3.227.1",
-      "status": "Up 10 minutes (healthy)"
+      "status": "Up About an hour (healthy)"
     },
     {
       "name": "vin-day28-langfuse-web-1",
       "image": "langfuse/langfuse:3.227.1",
-      "status": "Up 12 minutes (healthy)"
+      "status": "Up About an hour (healthy)"
     },
     {
       "name": "vin-day28-redis-1",
       "image": "redis:7.2.11-alpine",
-      "status": "Up 12 minutes (healthy)"
+      "status": "Up About an hour (healthy)"
     },
     {
       "name": "vin-day28-clickhouse-1",
       "image": "clickhouse/clickhouse-server:25.8.33.6-alpine",
-      "status": "Up 12 minutes (healthy)"
+      "status": "Up About an hour (healthy)"
     },
     {
       "name": "vin-day28-minio-1",
       "image": "dappros/minio:RELEASE.2025-09-07T16-13-09Z",
-      "status": "Up 19 minutes (healthy)"
+      "status": "Up About an hour (healthy)"
     },
     {
       "name": "vin-day28-prometheus-1",
       "image": "prom/prometheus:v3.5.0",
-      "status": "Up 2 hours (healthy)"
+      "status": "Up About an hour (healthy)"
     },
     {
       "name": "vin-day28-grafana-1",
       "image": "grafana/grafana:12.1.1",
-      "status": "Up 2 hours (healthy)"
+      "status": "Up About an hour (healthy)"
     }
-  ]
+  ],
+  "pipeline_recovery_checked_at": "2026-12-16T20:06:46.499921+07:00"
 }

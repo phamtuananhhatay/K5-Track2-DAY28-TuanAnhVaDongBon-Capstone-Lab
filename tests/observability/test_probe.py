@@ -13,6 +13,36 @@ spec.loader.exec_module(probe)
 
 
 class ProbeTests(unittest.TestCase):
+    def test_pipeline_timeout_restarts_real_container_and_records_only_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rules = root / 'observability/prometheus/rules/slo.yaml'
+            rules.parent.mkdir(parents=True)
+            rules.write_text('original-rules')
+
+            def request(url, **kwargs):
+                if '/rules' in url:
+                    return {'data': {'groups': [{'rules': [{'name': 'PipelineStalled', 'duration': 900}]}]}}
+                if '/alerts' in url:
+                    return {'data': {'alerts': []}}
+                return {'data': {'result': [{'value': [0, '1']}]}}
+
+            with patch.object(probe, 'request', side_effect=request), \
+                    patch.object(probe.subprocess, 'check_output', return_value='real-pipeline-id\n'), \
+                    patch.object(probe.subprocess, 'run') as docker, \
+                    patch.object(probe.time, 'monotonic', side_effect=[0, 2000]), \
+                    patch('builtins.print'):
+                with self.assertRaises(ValueError):
+                    probe.pipeline_alert_test(root, {})
+            self.assertEqual(docker.call_args_list[0].args[0],
+                             ['docker', 'stop', '--time', '20', 'real-pipeline-id'])
+            self.assertEqual(docker.call_args_list[1].args[0], ['docker', 'start', 'real-pipeline-id'])
+            self.assertEqual(rules.read_text(), 'original-rules')
+            self.assertFalse((root / 'evidence/cp6-pipeline-recovery.json').exists())
+            failure = json.loads((root / 'evidence/cp6-pipeline-recovery-failed.json').read_text())
+            self.assertFalse(failure['pipeline_stalled_fired'])
+            self.assertFalse(failure['alerts_cleared'])
+
     def test_alert_timeout_restores_config_without_passing_evidence(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

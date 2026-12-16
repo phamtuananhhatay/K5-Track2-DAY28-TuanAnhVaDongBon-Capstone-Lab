@@ -249,7 +249,7 @@ def validate(promtool=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['init', 'prepare', 'credentials', 'validate', 'up', 'status', 'stop', 'verify', 'smoke', 'alert-test'])
+    parser.add_argument('command', choices=['init', 'prepare', 'credentials', 'validate', 'up', 'status', 'stop', 'verify', 'smoke', 'alert-test', 'pipeline-alert-test', 'application-probes'])
     parser.add_argument('--full', action='store_true', help='Start all 6 containers; requires shared Postgres/MinIO.')
     parser.add_argument('--promtool', help='Path to a local promtool executable')
     parser.add_argument('--with-dependencies', action='store_true', help='Provision the local shared Postgres/MinIO prerequisites.')
@@ -262,14 +262,18 @@ def main():
         credentials()
     elif args.command == 'validate':
         validate(args.promtool)
-    elif args.command in {'verify', 'smoke', 'alert-test'}:
-        from observability_probe import verify, smoke, alert_test
+    elif args.command in {'verify', 'smoke', 'alert-test', 'pipeline-alert-test', 'application-probes'}:
+        from observability_probe import verify, smoke, alert_test, pipeline_alert_test, application_probes
         if args.command == 'verify':
             verify(ROOT, settings())
         elif args.command == 'smoke':
             smoke(ROOT, settings())
-        else:
+        elif args.command == 'alert-test':
             alert_test(ROOT, settings())
+        elif args.command == 'pipeline-alert-test':
+            pipeline_alert_test(ROOT, settings())
+        else:
+            application_probes(ROOT, settings())
     else:
         if not ENV.exists():
             raise ValueError('Run python scripts/observability.py init first.')

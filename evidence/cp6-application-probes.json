@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-12-16T20:40:34.010750+07:00",
+  "scope": "Real direct tool/RBAC signals; no LLM chat or A2A acceptance",
+  "sandbox_success": true,
+  "viewer_erp_denied": true,
+  "probes": [
+    {
+      "tool": "run_python",
+      "exit_code": 0,
+      "stdout": "5050\n",
+      "runtime": "runsc"
+    },
+    {
+      "tool": "read_erp",
+      "role": "viewer",
+      "http_status": 403
+    }
+  ]
+}
