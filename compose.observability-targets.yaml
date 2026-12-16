@@ -1,0 +1,89 @@
+# Integration overlay for collecting CP6 evidence from the team's real services.
+# Base: docker-compose.data.yml + compose.observability.yaml + docker-compose.agent.yml
+#       + infra/litellm/compose.gateway.yaml; no replacement research-agent is supplied.
+services:
+  postgres:
+    image: ${OBS_POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+    volumes: !override
+      - obs-postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+
+  minio:
+    image: ${MINIO_IMAGE:-dappros/minio:RELEASE.2025-09-07T16-13-09Z}
+    command: !override [server, /data, --console-address, ':9001']
+    environment: !override
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:9000/minio/health/live]
+
+  pipeline:
+    image: vin-day28-pipeline
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+
+  seed-db:
+    image: vin-day28-pipeline
+
+  minio-init:
+    image: vin-day28-pipeline
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+
+  agent-api:
+    image: vin-day28-agent-api
+
+  sandbox-runner:
+    image: vin-day28-sandbox-runner
+
+  mcp-data:
+    image: vin-day28-mcp
+    build: {context: ./services/mcp}
+    mem_limit: 384m
+    environment:
+      MCP_MODULE: mcp_data.app
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgresql://agent_app:${APP_DB_PASSWORD}@postgres:5432/capstone
+      PIPELINE_URL: http://pipeline:8000
+      PIPELINE_TOKEN: ${PIPELINE_TOKEN}
+    ports: ['127.0.0.1:28112:8000']
+    networks: [core-net, agents-net, obs-net]
+    healthcheck: &mcp-health
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  mcp-knowledge:
+    image: vin-day28-mcp
+    build: {context: ./services/mcp}
+    mem_limit: 384m
+    env_file:
+      - path: ./.work/gateway/mcp-knowledge.env
+        required: false
+    environment:
+      MCP_MODULE: mcp_knowledge.app
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgresql://agent_app:${APP_DB_PASSWORD}@postgres:5432/capstone
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      LITELLM_URL: http://litellm:4000
+    ports: ['127.0.0.1:28113:8000']
+    networks: [core-net, agents-net, obs-net]
+    healthcheck: *mcp-health
+
+  mcp-actions:
+    image: vin-day28-mcp
+    build: {context: ./services/mcp}
+    mem_limit: 384m
+    environment:
+      MCP_MODULE: mcp_actions.app
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgresql://agent_app:${APP_DB_PASSWORD}@postgres:5432/capstone
+    ports: ['127.0.0.1:28114:8000']
+    networks: [core-net, agents-net, obs-net]
+    healthcheck: *mcp-health
+
+volumes:
+  obs-postgres-data:
+    name: ${COMPOSE_PROJECT_NAME:-vin-day28}_${OBS_POSTGRES_VOLUME:-pg_data}

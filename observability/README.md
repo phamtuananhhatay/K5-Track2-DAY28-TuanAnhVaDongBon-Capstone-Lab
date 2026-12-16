@@ -316,6 +316,11 @@ python scripts/observability.py stop
 
 ## Phần còn chờ tích hợp / evidence CP6
 
+Lần thu mới ngày 16/12/2026 đã có bằng chứng dừng/bật **pipeline thật**, 14/20
+panel có dữ liệu qua Grafana và 8/10 scrape target UP sau phục hồi. Xem
+[bảng bằng chứng và các mục còn chờ](../docs/OBSERVABILITY-EVIDENCE.md).
+Không dùng các số liệu này để tuyên bố toàn bộ CP6 đã đạt.
+
 - Đủ 10/10 target UP với credential thật.
 - Chạy chat/tool, pipeline, embedding, sandbox và A2A để 20 panel nhận dữ liệu thật.
 - Xác minh trace Agent/tool/LiteLLM và session ID trong Langfuse.

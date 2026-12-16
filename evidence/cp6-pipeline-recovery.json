@@ -1,0 +1,678 @@
+{
+  "started_at": "2026-12-16T19:50:53.958584+07:00",
+  "scope": "Real pipeline stop/restart; unchanged 15-minute alert rule",
+  "container_id": "89c9975c7e7c",
+  "pipeline_stalled_for_seconds": 900,
+  "scrape_down_fired": true,
+  "pipeline_stalled_fired": true,
+  "target_recovered": true,
+  "heartbeat_recovered": true,
+  "alerts_cleared": true,
+  "observations": [
+    {
+      "at": "2026-12-16T19:50:55.325234+07:00",
+      "pipeline_up": true,
+      "firing": []
+    },
+    {
+      "at": "2026-12-16T19:51:05.329614+07:00",
+      "pipeline_up": false,
+      "firing": []
+    },
+    {
+      "at": "2026-12-16T19:51:15.336251+07:00",
+      "pipeline_up": false,
+      "firing": []
+    },
+    {
+      "at": "2026-12-16T19:51:25.341505+07:00",
+      "pipeline_up": false,
+      "firing": []
+    },
+    {
+      "at": "2026-12-16T19:51:35.352511+07:00",
+      "pipeline_up": false,
+      "firing": []
+    },
+    {
+      "at": "2026-12-16T19:51:45.359339+07:00",
+      "pipeline_up": false,
+      "firing": []
+    },
+    {
+      "at": "2026-12-16T19:51:55.364721+07:00",
+      "pipeline_up": false,
+      "firing": []
+    },
+    {
+      "at": "2026-12-16T19:52:05.368798+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:52:15.373934+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:52:25.380005+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:52:35.387399+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:52:45.392468+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:52:55.398242+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:53:05.403732+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:53:15.408853+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:53:25.415249+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:53:35.420460+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:53:45.424966+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:53:55.429001+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:54:05.433938+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:54:15.438008+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:54:25.442707+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:54:35.447885+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:54:45.453170+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:54:55.458966+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:55:05.463427+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:55:15.468184+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:55:25.473788+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:55:35.480684+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:55:45.486163+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:55:55.490499+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:56:05.495332+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:56:15.500388+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:56:25.506476+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:56:35.511677+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:56:45.516221+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:56:55.520696+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:57:05.525345+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:57:15.530485+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:57:25.534609+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:57:35.539800+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:57:45.544368+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:57:55.549554+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:58:05.554348+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:58:15.558703+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:58:25.564778+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:58:35.569743+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:58:45.575845+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:58:55.582267+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:59:05.587316+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:59:15.593302+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:59:25.598481+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:59:35.602761+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:59:45.607485+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T19:59:55.612536+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:00:05.618050+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:00:15.622955+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:00:25.627310+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:00:35.632187+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:00:45.636776+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:00:55.641917+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:01:05.647129+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:01:15.651595+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:01:25.656340+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:01:35.661627+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:01:45.666388+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:01:55.670274+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:02:05.674624+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:02:15.680312+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:02:25.684893+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:02:35.689422+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:02:45.694022+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:02:55.698569+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:03:05.703177+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:03:15.708571+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:03:25.713340+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:03:35.718732+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:03:45.723030+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:03:55.728426+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:04:05.733284+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:04:15.738278+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:04:25.742390+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:04:35.746847+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:04:45.750941+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:04:55.755269+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:05:05.760622+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:05:15.766075+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:05:25.770516+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:05:35.774818+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:05:45.780110+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:05:55.785607+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:06:05.789757+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "PipelineStalled",
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:06:06.450783+07:00",
+      "pipeline_up": false,
+      "firing": [
+        "PipelineStalled",
+        "ScrapeDown"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:06:16.461700+07:00",
+      "pipeline_up": true,
+      "firing": [
+        "PipelineStalled"
+      ]
+    },
+    {
+      "at": "2026-12-16T20:06:26.469137+07:00",
+      "pipeline_up": true,
+      "firing": []
+    },
+    {
+      "at": "2026-12-16T20:06:36.477331+07:00",
+      "pipeline_up": true,
+      "firing": []
+    },
+    {
+      "at": "2026-12-16T20:06:46.485929+07:00",
+      "pipeline_up": true,
+      "firing": []
+    }
+  ],
+  "rules_sha256": "3577969552b8fbc7ea959ad66339cd75f1008e1e538f41e329eb04599fd13056",
+  "stopped_at": "2026-12-16T19:50:55.322067+07:00",
+  "restarted_at": "2026-12-16T20:06:06.447739+07:00",
+  "completed_at": "2026-12-16T20:06:46.499921+07:00"
+}

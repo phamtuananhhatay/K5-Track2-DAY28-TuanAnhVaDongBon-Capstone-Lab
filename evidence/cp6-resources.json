@@ -1,0 +1,138 @@
+{
+  "checked_at": "2026-12-16T20:42:01.564016+07:00",
+  "containers": [
+    {
+      "Name": "vin-day28-airflow-scheduler-1",
+      "CPUPerc": "52.58%",
+      "MemUsage": "784.8MiB / 1GiB",
+      "MemPerc": "76.64%",
+      "PIDs": "77"
+    },
+    {
+      "Name": "vin-day28-agent-api",
+      "CPUPerc": "0.25%",
+      "MemUsage": "96.46MiB / 512MiB",
+      "MemPerc": "18.84%",
+      "PIDs": "13"
+    },
+    {
+      "Name": "vin-day28-mcp-actions-1",
+      "CPUPerc": "0.21%",
+      "MemUsage": "59.1MiB / 384MiB",
+      "MemPerc": "15.39%",
+      "PIDs": "5"
+    },
+    {
+      "Name": "vin-day28-mcp-knowledge-1",
+      "CPUPerc": "0.21%",
+      "MemUsage": "54.21MiB / 384MiB",
+      "MemPerc": "14.12%",
+      "PIDs": "5"
+    },
+    {
+      "Name": "vin-day28-mcp-data-1",
+      "CPUPerc": "0.17%",
+      "MemUsage": "56.66MiB / 384MiB",
+      "MemPerc": "14.75%",
+      "PIDs": "5"
+    },
+    {
+      "Name": "vin-day28-sandbox-runner",
+      "CPUPerc": "0.16%",
+      "MemUsage": "53.8MiB / 384MiB",
+      "MemPerc": "14.01%",
+      "PIDs": "6"
+    },
+    {
+      "Name": "vin-day28-litellm-1",
+      "CPUPerc": "11.29%",
+      "MemUsage": "975.5MiB / 2GiB",
+      "MemPerc": "47.63%",
+      "PIDs": "25"
+    },
+    {
+      "Name": "vin-day28-connect-1",
+      "CPUPerc": "5.25%",
+      "MemUsage": "488.6MiB / 1GiB",
+      "MemPerc": "47.72%",
+      "PIDs": "62"
+    },
+    {
+      "Name": "vin-day28-pipeline-1",
+      "CPUPerc": "9.09%",
+      "MemUsage": "151.8MiB / 1GiB",
+      "MemPerc": "14.82%",
+      "PIDs": "55"
+    },
+    {
+      "Name": "vin-day28-qdrant-1",
+      "CPUPerc": "0.30%",
+      "MemUsage": "50.25MiB / 512MiB",
+      "MemPerc": "9.81%",
+      "PIDs": "48"
+    },
+    {
+      "Name": "vin-day28-kafka-1",
+      "CPUPerc": "3.99%",
+      "MemUsage": "468.9MiB / 1GiB",
+      "MemPerc": "45.79%",
+      "PIDs": "92"
+    },
+    {
+      "Name": "vin-day28-postgres-1",
+      "CPUPerc": "19.00%",
+      "MemUsage": "124.3MiB / 1GiB",
+      "MemPerc": "12.14%",
+      "PIDs": "23"
+    },
+    {
+      "Name": "vin-day28-langfuse-worker-1",
+      "CPUPerc": "0.57%",
+      "MemUsage": "364.9MiB / 1.5GiB",
+      "MemPerc": "23.75%",
+      "PIDs": "25"
+    },
+    {
+      "Name": "vin-day28-langfuse-web-1",
+      "CPUPerc": "2.06%",
+      "MemUsage": "901.3MiB / 3GiB",
+      "MemPerc": "29.34%",
+      "PIDs": "25"
+    },
+    {
+      "Name": "vin-day28-redis-1",
+      "CPUPerc": "0.42%",
+      "MemUsage": "10.18MiB / 256MiB",
+      "MemPerc": "3.98%",
+      "PIDs": "6"
+    },
+    {
+      "Name": "vin-day28-clickhouse-1",
+      "CPUPerc": "12.27%",
+      "MemUsage": "463.4MiB / 3GiB",
+      "MemPerc": "15.08%",
+      "PIDs": "706"
+    },
+    {
+      "Name": "vin-day28-minio-1",
+      "CPUPerc": "2.39%",
+      "MemUsage": "99.15MiB / 800MiB",
+      "MemPerc": "12.39%",
+      "PIDs": "17"
+    },
+    {
+      "Name": "vin-day28-prometheus-1",
+      "CPUPerc": "0.12%",
+      "MemUsage": "63.64MiB / 512MiB",
+      "MemPerc": "12.43%",
+      "PIDs": "18"
+    },
+    {
+      "Name": "vin-day28-grafana-1",
+      "CPUPerc": "0.57%",
+      "MemUsage": "113MiB / 512MiB",
+      "MemPerc": "22.07%",
+      "PIDs": "22"
+    }
+  ]
+}

@@ -62,10 +62,12 @@ Kiểm tra riêng ngày 15/12/2026 với Agent `1cc36cf` và ba MCP từ nhánh 
   2. Trên Windows/macOS Docker Desktop chưa chạy được gVisor `runsc` nên phải dùng `runc` cứng hóa (dùng chung kernel host).
 
 ## 7. Quan sát (vai Observability + Agent điền)
-- Khi kiểm tra Cổng AI, nhóm dùng Grafana 13.2.4 và Prometheus 3.16.0 có sẵn trên máy. Dashboard nạp 20 panel. Truy vấn qua Grafana xác nhận LiteLLM, Agent, 3 MCP và Qdrant đều UP. Cần đo lại cả 10 target khi đủ dịch vụ.
+- Lần thu phần Quan sát ngày 16/12/2026 dùng Prometheus **3.5.0**, Grafana **12.1.1**, Langfuse **3.227.1** theo Compose của phần 6. [Trạng thái thật](../evidence/cp6-status.json) ghi **8/10 target UP**, **14/20 panel có giá trị số** qua datasource Grafana và 5 alert được nạp. LiteLLM thiếu scrape key, research-agent chưa có triển khai; chưa đạt đủ CP6. Các con số phiên bản khác từ lần kiểm Gateway trước đây thuộc môi trường thử riêng.
 - `agent-api` xuất `day28_agent_chats_total{outcome}`, `day28_agent_chat_seconds`, `day28_agent_tool_denied_total{tool,role}`; `sandbox-runner` xuất `day28_sandbox_runs_total{outcome}`.
-- Trace Langfuse: mỗi lượt chat tạo 1 trace `agent-chat` (`session_id = <user>:<thread>`), có span `CHAT`, span `TOOL:<tên>`, và gắn W3C `traceparent` gửi sang LiteLLM; áp dụng `redact_secrets()` che khóa/token trước khi ghi log và trace.
-- Ảnh Grafana & Langfuse, kết quả kích hoạt alert SLO: _(chèn ảnh đã che thông tin nhạy cảm)_.
+- Mã Agent có instrumentation `agent-chat`, `CHAT`, `TOOL:<tên>`, session và W3C `traceparent`; **chưa xác minh trace chat/tool/LLM thật trong lần thu này**. [Probe hạ tầng Langfuse](../evidence/cp6-langfuse-smoke.json) đã đọc lại được trace/span, không thay thế trace nghiệm thu Agent.
+- [Thử pipeline thật](../evidence/cp6-pipeline-recovery.json): dừng lúc 19:50:55 +07:00, giữ ngưỡng PipelineStalled 900 giây, xác nhận hai cảnh báo FIRING, khởi động lại và xác nhận target/nhịp bronze phục hồi, alert hết; hoàn tất 20:06:46 ngày 16/12/2026.
+- [Probe ứng dụng](../evidence/cp6-application-probes.json): sandbox tính tổng 1..100 trả 5050, exit 0, runtime `runsc`; viewer đọc ERP trả 403. Chỉ chứng minh các đường gọi trực tiếp và metrics tương ứng, không thay cho lượt chat LLM.
+- Ảnh Grafana/Langfuse mới chưa có do công cụ chụp giao diện lỗi/treo. [Hồ sơ phần 6](../docs/OBSERVABILITY-EVIDENCE.md) ghi rõ giới hạn, nguồn file lấy riêng từ main và lệnh thu lại bằng chứng.
 
 ## 8. Chi phí LLM
 - Tổng chi phí toàn bộ quá trình phát triển và chạy 3 lần `make test`: _(điền số liệu thực tế từ dashboard nhà cung cấp / LiteLLM)_.

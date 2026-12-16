@@ -1,0 +1,14 @@
+.git
+.work
+.env
+*.env
+.llm.env
+.observability.env
+.pytest_cache
+**/__pycache__
+**/*.pyc
+**/.venv
+models
+evidence
+submission
+data/generated
